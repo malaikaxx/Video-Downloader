@@ -1,290 +1,922 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${user.themePreference}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StreamVault — Universal Tumblr & Social Media Video Downloader</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>StreamVault Enterprise — Media Operations Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/streamvault.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+    <script th:src="@{/js/streamvault.js}" defer></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+<body th:attr="data-default-quality=${user.defaultQuality}">
 
-<!-- Top Navbar -->
-<header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-        <a href="/" class="flex items-center space-x-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                <i class="fa-solid fa-cloud-arrow-down text-white text-xl"></i>
-            </div>
+<div class="app-shell">
+    <!-- MOBILE BACKDROP -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="closeMobileSidebar()"></div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <a href="/" class="brand-mark">
+                <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+                <div class="brand-text">
+                    <strong>StreamVault</strong>
+                    <span>Enterprise Portal</span>
+                </div>
+            </a>
+        </div>
+
+        <nav class="sidebar-nav">
             <div>
-                <span class="text-xl font-extrabold tracking-tight text-white">StreamVault</span>
-                <span class="block text-xs text-cyan-400">GetInDevice Edition</span>
-            </div>
-        </a>
-
-        <div class="flex items-center space-x-6">
-            <a href="#how-to" class="text-sm text-slate-300 hover:text-white hidden sm:inline">How to Download</a>
-            <a href="#supported-apps" class="text-sm text-slate-300 hover:text-white hidden sm:inline">Supported Apps</a>
-            <a href="/contact" class="text-sm text-slate-300 hover:text-white">Contact Us</a>
-            <div class="flex items-center space-x-3 pl-4 border-l border-slate-800">
-                <div class="text-right hidden md:block" th:if="${user != null}">
-                    <p class="text-xs text-slate-400">Signed in as</p>
-                    <p class="text-sm font-bold text-cyan-400" th:text="${user.username}">User</p>
-                </div>
-                <a href="/logout"
-                   class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-red-500/20 hover:text-red-300 border border-slate-700 text-xs font-semibold transition">
-                    <i class="fa-solid fa-power-off mr-1"></i>Logout
-                </a>
-            </div>
-        </div>
-    </div>
-</header>
-
-<!-- Hero Downloader Box (GetInDevice Reference Layout) -->
-<section class="relative overflow-hidden py-16 px-6 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 border-b border-slate-800">
-    <div class="max-w-4xl mx-auto text-center">
-        <div class="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold mb-6">
-            <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>Tumblr, YouTube, TikTok, Instagram, X &amp; 1000+ Apps Supported</span>
-        </div>
-
-        <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
-            Online Universal &amp; Tumblr <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Video Downloader</span>
-        </h1>
-        <p class="text-slate-400 mt-4 text-base sm:text-lg max-w-2xl mx-auto">
-            Paste the video link from any app below, choose your preferred video quality or audio track, and download directly to your device instantly.
-        </p>
-
-        <!-- Search / Paste URL Input Bar -->
-        <div class="mt-8 bg-slate-900 p-3 rounded-2xl border border-slate-700 shadow-2xl max-w-3xl mx-auto">
-            <div class="flex flex-col sm:flex-row gap-3">
-                <div class="relative flex-grow">
-                    <i class="fa-solid fa-link absolute left-4 top-4 text-slate-500"></i>
-                    <input id="videoUrlInput" type="url"
-                           placeholder="Paste video URL here (e.g. https://www.tumblr.com/... or https://youtu.be/...)"
-                           class="w-full pl-11 pr-24 py-3.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-                    <button type="button" onclick="pasteFromClipboard()"
-                            class="absolute right-2.5 top-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 font-semibold transition">
-                        <i class="fa-regular fa-paste mr-1"></i>Paste
-                    </button>
-                </div>
-                <button id="analyzeBtn" onclick="analyzeVideo()"
-                        class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-bold shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-bolt"></i>
-                    <span>Fetch Video</span>
+                <div class="nav-group-label">Workspace</div>
+                <button class="nav-item active" data-view="studio" onclick="switchView('studio')">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Media Studio
+                </button>
+                <button class="nav-item" data-view="batch" onclick="switchView('batch')">
+                    <i class="fa-solid fa-layer-group"></i> Batch &amp; Live Queue
+                    <span id="sidebarJobsBadge" class="nav-badge">0</span>
+                </button>
+                <button class="nav-item" data-view="playlist" onclick="switchView('playlist')">
+                    <i class="fa-solid fa-list-check"></i> Playlist Studio
+                </button>
+                <button class="nav-item" data-view="library" onclick="switchView('library')">
+                    <i class="fa-regular fa-bookmark"></i> Saved Library
                 </button>
             </div>
-        </div>
 
-        <!-- Status / Error Banner -->
-        <div id="errorBanner" class="hidden mt-5 max-w-2xl mx-auto p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-sm"></div>
+            <div>
+                <div class="nav-group-label">Insights</div>
+                <button class="nav-item" data-view="history" onclick="switchView('history')">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Download History
+                </button>
+                <button class="nav-item" data-view="analytics" onclick="switchView('analytics')">
+                    <i class="fa-solid fa-chart-line"></i> Analytics &amp; Insights
+                </button>
+            </div>
 
-        <!-- Loading Spinner -->
-        <div id="loadingSpinner" class="hidden mt-8">
-            <div class="inline-flex items-center gap-3 px-6 py-3 rounded-xl bg-slate-900 border border-slate-800 text-cyan-400 text-sm font-semibold">
-                <i class="fa-solid fa-circle-notch fa-spin text-lg"></i>
-                <span>Analyzing video link at high speed &amp; extracting available quality formats...</span>
+            <div>
+                <div class="nav-group-label">Platform</div>
+                <button class="nav-item" data-view="api" onclick="switchView('api')">
+                    <i class="fa-solid fa-code"></i> Developer API
+                </button>
+                <button class="nav-item" data-view="support" onclick="switchView('support')">
+                    <i class="fa-regular fa-life-ring"></i> Support Center
+                </button>
+                <button class="nav-item" data-view="console" onclick="switchView('console')">
+                    <i class="fa-solid fa-server"></i> System Console
+                </button>
+            </div>
+
+            <div>
+                <div class="nav-group-label">Account</div>
+                <button class="nav-item" data-view="settings" onclick="switchView('settings')">
+                    <i class="fa-solid fa-sliders"></i> Profile &amp; Settings
+                </button>
+                <a class="nav-item" href="/logout" style="color:var(--danger);">
+                    <i class="fa-solid fa-arrow-right-from-bracket" style="color:var(--danger);"></i> Sign Out
+                </a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="engine-pill">
+                <span class="pulse-dot"></span>
+                <div style="line-height:1.2;min-width:0;">
+                    <div style="font-weight:700;color:var(--text-primary);">Engine Online</div>
+                    <div class="mono text-muted" style="font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                        yt-dlp <span th:text="${ytDlpVersion}">ready</span>
+                    </div>
+                </div>
             </div>
         </div>
+    </aside>
 
-        <!-- Real-Time Result & Multiple Download Options Panel -->
-        <div id="resultCard" class="hidden mt-10 bg-slate-900 border border-slate-800 rounded-2xl p-6 text-left shadow-2xl max-w-3xl mx-auto">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-                <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 aspect-video flex items-center justify-center">
-                    <img id="videoThumb" src="" alt="Video Thumbnail" class="w-full h-full object-cover">
-                    <span id="videoExtractor" class="absolute top-2 left-2 px-2.5 py-1 rounded-md bg-indigo-600/90 text-white text-xs font-bold">PLATFORM</span>
-                    <span id="videoDuration" class="absolute bottom-2 right-2 px-2.5 py-1 rounded-md bg-black/80 text-white text-xs font-mono">00:00</span>
+    <!-- MAIN AREA -->
+    <div class="main-area">
+        <!-- STICKY TOP COMMAND BAR -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()" aria-label="Open menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="page-heading">
+                    <h1 id="topbarTitle">Media Studio</h1>
+                    <span id="topbarSub">Analyze, preview, and download across 1,000+ platforms</span>
                 </div>
+            </div>
 
-                <div class="md:col-span-2 space-y-4">
-                    <h3 id="videoTitle" class="text-lg font-bold text-white line-clamp-2">Video Title</h3>
+            <div class="topbar-right">
+                <button class="cmd-trigger" onclick="toggleCommandPalette(true)">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span class="cmd-text">Quick jump…</span>
+                    <kbd>Ctrl+K</kbd>
+                </button>
 
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                            Select Download Format &amp; Resolution:
-                        </label>
-                        <select id="formatSelect"
-                                class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-cyan-500">
-                        </select>
+                <button class="icon-btn" onclick="switchView('batch')" title="Live Download Queue">
+                    <i class="fa-solid fa-download"></i>
+                    <span id="topbarJobsBadge" class="dot-badge hidden">0</span>
+                </button>
+
+                <button class="icon-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme">
+                    <i id="themeIcon" class="fa-solid fa-sun"></i>
+                </button>
+
+                <button class="user-pill" onclick="switchView('settings')" title="Account Settings">
+                    <div id="topbarAvatar" class="avatar-circle" th:text="${user.avatarInitials}">SV</div>
+                    <div class="user-pill-info">
+                        <strong id="topbarUserName" th:text="${user.displayName}">User</strong>
+                        <span th:text="${user.role}">PRO_USER</span>
+                    </div>
+                </button>
+            </div>
+        </header>
+
+        <!-- WORKSPACE PANELS -->
+        <main class="workspace">
+
+            <!-- VIEW 1: MEDIA STUDIO -->
+            <section id="view-studio" class="view-panel">
+                <div class="studio-hero">
+                    <div class="studio-hero-top">
+                        <div>
+                            <h2>Universal <span>Media Acquisition</span> Studio</h2>
+                            <p>Paste any public video URL from YouTube, TikTok, Instagram, X, Vimeo, Tumblr, Reddit, or 1,000+ supported platforms to inspect real streams, clip segments, extract audio, or download in HD.</p>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <span class="status-pill online"><i class="fa-solid fa-shield-halved"></i> Multi-Threaded</span>
+                            <span th:if="${ffmpegAvailable}" class="status-pill online"><i class="fa-solid fa-film"></i> FFmpeg Ready</span>
+                            <span th:unless="${ffmpegAvailable}" class="status-pill warning"><i class="fa-solid fa-circle-info"></i> Direct Mode</span>
+                        </div>
                     </div>
 
-                    <div class="flex flex-wrap gap-3 pt-2">
-                        <button id="downloadNowBtn" onclick="triggerInstantDownload()"
-                                class="flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition">
-                            <i class="fa-solid fa-download"></i>
-                            <span>Download Now to Downloads</span>
+                    <div class="analyzer-bar">
+                        <div class="url-input-wrap">
+                            <i class="fa-solid fa-link prefix-icon"></i>
+                            <input id="studioUrlInput" type="url" placeholder="Paste any public video link (YouTube, TikTok, Instagram, Tumblr, Vimeo…)">
+                            <div class="url-inline-actions">
+                                <span id="detectedPlatformBadge" class="platform-chip hidden"></span>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="pasteToInput('studioUrlInput')" title="Paste from clipboard">
+                                    <i class="fa-regular fa-paste"></i> Paste
+                                </button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="clearStudioInput()" title="Clear">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button id="btnAnalyze" type="button" class="btn btn-primary btn-lg" onclick="analyzeVideo()">
+                            <i class="fa-solid fa-bolt"></i> Analyze Stream
                         </button>
                     </div>
-                    <p id="downloadStatusText" class="text-xs text-cyan-400 hidden">
-                        <i class="fa-solid fa-spinner fa-spin mr-1"></i>Preparing your stream... Your browser download will start automatically!
-                    </p>
+
+                    <div class="quick-hints">
+                        <span>Supports:</span>
+                        <span class="hint-pill"><i class="fa-brands fa-youtube text-danger"></i> 4K / HD Video</span>
+                        <span class="hint-pill"><i class="fa-solid fa-music text-success"></i> MP3 / M4A Audio</span>
+                        <span class="hint-pill"><i class="fa-solid fa-closed-captioning text-accent"></i> Subtitles</span>
+                        <span class="hint-pill"><i class="fa-regular fa-image text-warning"></i> HD Thumbnails</span>
+                    </div>
+
+                    <div id="studioError" class="alert-box error hidden"></div>
+                    <div id="studioSpinner" class="spinner-box hidden">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        Extracting live metadata, resolutions, codecs, and subtitle tracks via yt-dlp…
+                    </div>
+                </div>
+
+                <!-- RESULT STUDIO CARD -->
+                <div id="studioResult" class="card hidden" style="margin-bottom:22px;">
+                    <div class="preview-grid">
+                        <div>
+                            <div class="preview-thumb-box">
+                                <img id="previewThumb" src="" alt="Video Thumbnail">
+                                <span id="previewPlatform" class="thumb-platform">PLATFORM</span>
+                                <span id="previewDuration" class="thumb-duration">00:00</span>
+                            </div>
+                            <div class="preview-action-row">
+                                <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="downloadThumbnail()">
+                                    <i class="fa-regular fa-image"></i> Save Thumbnail
+                                </button>
+                                <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="openBookmarkModal(SV.currentMeta)">
+                                    <i class="fa-regular fa-bookmark"></i> Save to Library
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 id="previewTitle" style="font-size:19px;font-weight:800;line-height:1.3;">Video Title</h3>
+                            <div class="meta-stats-row">
+                                <span><i class="fa-regular fa-user text-brand"></i> <span id="previewUploader">Creator</span></span>
+                                <span><i class="fa-regular fa-eye text-accent"></i> <span id="previewViews">0 views</span></span>
+                                <span><i class="fa-regular fa-calendar text-muted"></i> <span id="previewDate">—</span></span>
+                                <span id="previewSubBadge" class="status-pill online hidden"><i class="fa-solid fa-closed-captioning"></i> CC Available</span>
+                            </div>
+                            <p id="previewDesc" class="meta-desc"></p>
+
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px;">
+                                <div id="formatTabs" class="tabs-bar" style="margin-bottom:0;">
+                                    <button class="tab-btn active" data-cat="ALL" onclick="setFormatTab('ALL', this)">All Tracks</button>
+                                    <button class="tab-btn" data-cat="VIDEO" onclick="setFormatTab('VIDEO', this)">Video</button>
+                                    <button class="tab-btn" data-cat="AUDIO" onclick="setFormatTab('AUDIO', this)">Audio</button>
+                                    <button class="tab-btn" data-cat="SUBTITLE" onclick="setFormatTab('SUBTITLE', this)">Subtitles</button>
+                                </div>
+                                <button class="btn btn-secondary btn-sm" onclick="toggleAdvancedDrawer()">
+                                    <i class="fa-solid fa-sliders"></i> Advanced Options
+                                </button>
+                            </div>
+
+                            <div id="advancedDrawer" class="advanced-drawer hidden">
+                                <div class="grid-3">
+                                    <div>
+                                        <label class="form-label">Clip Start (FFmpeg)</label>
+                                        <input id="optClipStart" type="text" class="form-control mono" placeholder="00:00:10">
+                                    </div>
+                                    <div>
+                                        <label class="form-label">Clip End (FFmpeg)</label>
+                                        <input id="optClipEnd" type="text" class="form-control mono" placeholder="00:01:30">
+                                    </div>
+                                    <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+                                        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+                                            <input id="optEmbedMeta" type="checkbox"> Embed ID3 / MP4 Metadata
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="formatsGrid" class="formats-grid"></div>
+
+                            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                                <button class="btn btn-success btn-lg" style="flex:2;min-width:210px;" onclick="downloadInstant()">
+                                    <i class="fa-solid fa-cloud-arrow-down"></i> Instant Download Now
+                                </button>
+                                <button class="btn btn-primary btn-lg" style="flex:1;min-width:190px;" onclick="queueCurrentVideo()">
+                                    <i class="fa-solid fa-layer-group"></i> Add to Live Queue
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STUDIO KPI STRIP -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Total Downloads</div>
+                            <div id="studioStatTotal" class="kpi-value">0</div>
+                            <div class="kpi-sub">Synced with SQL Server</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--brand-soft);color:var(--brand);"><i class="fa-solid fa-cloud-arrow-down"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Volume Processed</div>
+                            <div id="studioStatVolume" class="kpi-value">0 MB</div>
+                            <div class="kpi-sub">Cumulative media size</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--accent-soft);color:var(--accent);"><i class="fa-solid fa-hard-drive"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Saved Bookmarks</div>
+                            <div id="studioStatSaved" class="kpi-value" th:text="${savedCount}">0</div>
+                            <div class="kpi-sub">Organized in Library</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning);"><i class="fa-regular fa-bookmark"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Success Rate</div>
+                            <div id="studioStatRate" class="kpi-value">100%</div>
+                            <div class="kpi-sub">Resilient IPv4 engine</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--success-soft);color:var(--success);"><i class="fa-solid fa-circle-check"></i></div>
+                    </div>
+                </div>
+
+                <!-- SUPPORTED PLATFORMS -->
+                <div class="card">
+                    <div class="card-title"><i class="fa-solid fa-globe text-accent"></i> Supported Platforms &amp; Extractors</div>
+                    <div class="platform-grid">
+                        <div class="platform-tile"><i class="fa-brands fa-youtube" style="color:#ef4444;"></i> YouTube</div>
+                        <div class="platform-tile"><i class="fa-brands fa-tiktok" style="color:#22d3ee;"></i> TikTok</div>
+                        <div class="platform-tile"><i class="fa-brands fa-instagram" style="color:#f472b6;"></i> Instagram</div>
+                        <div class="platform-tile"><i class="fa-brands fa-x-twitter"></i> X / Twitter</div>
+                        <div class="platform-tile"><i class="fa-brands fa-vimeo-v" style="color:#38bdf8;"></i> Vimeo</div>
+                        <div class="platform-tile"><i class="fa-brands fa-facebook" style="color:#60a5fa;"></i> Facebook</div>
+                        <div class="platform-tile"><i class="fa-brands fa-tumblr" style="color:#818cf8;"></i> Tumblr</div>
+                        <div class="platform-tile"><i class="fa-brands fa-reddit-alien" style="color:#fb923c;"></i> Reddit</div>
+                        <div class="platform-tile"><i class="fa-brands fa-twitch" style="color:#a78bfa;"></i> Twitch</div>
+                        <div class="platform-tile"><i class="fa-brands fa-soundcloud" style="color:#f97316;"></i> SoundCloud</div>
+                        <div class="platform-tile"><i class="fa-brands fa-linkedin" style="color:#3b82f6;"></i> LinkedIn</div>
+                        <div class="platform-tile"><i class="fa-solid fa-photo-film text-success"></i> 1,000+ More</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 2: BATCH & LIVE QUEUE -->
+            <section id="view-batch" class="view-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Batch Downloader &amp; Live Queue</h2>
+                        <p>Run up to 25 URLs simultaneously through the 4-worker concurrent Java thread pool with live progress, speed, and ETA.</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="refreshJobs(false)"><i class="fa-solid fa-rotate"></i> Refresh Queue</button>
+                </div>
+
+                <div class="card" style="margin-bottom:20px;">
+                    <div class="card-title"><i class="fa-solid fa-rocket text-brand"></i> Launch Batch Download</div>
+                    <label class="form-label">Paste URLs (one link per line, max 25 per batch)</label>
+                    <textarea id="batchUrlsInput" class="form-control mono" placeholder="Paste one video link per line…"></textarea>
+                    <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;">
+                        <select id="batchFormatSelect" class="form-control" style="max-width:280px;">
+                            <option value="best_mp4">Best Available HD (MP4)</option>
+                            <option value="1080p_mp4">1080p Full HD (MP4)</option>
+                            <option value="720p_mp4">720p HD (MP4)</option>
+                            <option value="480p_mp4">480p SD (MP4)</option>
+                            <option value="best_audio">Audio Track (M4A)</option>
+                            <option value="audio_mp3">Audio MP3</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="launchBatchQueue()">
+                            <i class="fa-solid fa-play"></i> Queue All URLs
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><i class="fa-solid fa-bars-progress text-accent"></i> Active &amp; Completed Jobs</div>
+                    <div id="jobsContainer" class="job-list">
+                        <div class="empty-state">
+                            <i class="fa-solid fa-layer-group"></i>
+                            <h3>Queue is clear</h3>
+                            <p>Submit URLs above or queue videos from Media Studio.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 3: PLAYLIST STUDIO -->
+            <section id="view-playlist" class="view-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Playlist &amp; Channel Studio</h2>
+                        <p>Inspect up to 50 items from any supported playlist URL and bulk-queue the videos you need.</p>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:20px;">
+                    <div class="analyzer-bar">
+                        <div class="url-input-wrap">
+                            <i class="fa-solid fa-list-ol prefix-icon"></i>
+                            <input id="playlistUrlInput" type="url" placeholder="Paste YouTube / SoundCloud / Vimeo playlist URL…">
+                        </div>
+                        <button class="btn btn-primary btn-lg" onclick="analyzePlaylist()">
+                            <i class="fa-solid fa-magnifying-glass"></i> Inspect Playlist
+                        </button>
+                    </div>
+                    <div id="playlistSpinner" class="spinner-box hidden">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Reading playlist entries…
+                    </div>
+                </div>
+
+                <div id="playlistResult" class="card hidden">
+                    <div class="table-toolbar">
+                        <div>
+                            <h3 id="plTitle" style="font-size:17px;font-weight:700;">Playlist Title</h3>
+                            <span id="plMeta" class="text-muted" style="font-size:12.5px;">0 videos</span>
+                        </div>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                            <select id="plFormatSelect" class="form-control" style="width:190px;">
+                                <option value="best_mp4">Best HD (MP4)</option>
+                                <option value="720p_mp4">720p HD (MP4)</option>
+                                <option value="480p_mp4">480p SD (MP4)</option>
+                                <option value="best_audio">Audio (M4A)</option>
+                            </select>
+                            <button class="btn btn-success" onclick="queueSelectedPlaylist()">
+                                <i class="fa-solid fa-layer-group"></i> Queue Selected
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th style="width:40px;"><input type="checkbox" checked onchange="toggleAllPlaylistChecks(this.checked)"></th>
+                                <th style="width:55px;">#</th>
+                                <th>Video Title</th>
+                                <th style="width:110px;">Duration</th>
+                                <th style="width:120px;">Action</th>
+                            </tr>
+                            </thead>
+                            <tbody id="playlistTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 4: SAVED LIBRARY -->
+            <section id="view-library" class="view-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Saved Library &amp; Collections</h2>
+                        <p>Organize your Watch Later queue, research references, music, and favorite videos with tags.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="openBookmarkModal(null)">
+                        <i class="fa-solid fa-plus"></i> Add Bookmark
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="table-toolbar">
+                        <input id="libSearchInput" type="text" class="form-control" style="max-width:300px;" placeholder="Search titles or tags…" oninput="renderLibrary()">
+                        <select id="libCollectionFilter" class="form-control" style="max-width:200px;" onchange="renderLibrary()">
+                            <option value="ALL">All Collections</option>
+                            <option value="Watch Later">Watch Later</option>
+                            <option value="Favorites">Favorites</option>
+                            <option value="Tutorials">Tutorials</option>
+                            <option value="Music">Music</option>
+                            <option value="Research">Research</option>
+                        </select>
+                    </div>
+                    <div id="libraryGrid" class="library-grid"></div>
+                </div>
+            </section>
+
+            <!-- VIEW 5: DOWNLOAD HISTORY -->
+            <section id="view-history" class="view-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Download History &amp; Audit Logs</h2>
+                        <p>Full SQL Server-backed record of every video, audio, and subtitle download.</p>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <a href="/api/history/export" class="btn btn-secondary"><i class="fa-solid fa-file-csv text-success"></i> Export CSV</a>
+                        <button class="btn btn-danger" onclick="clearAllHistory()"><i class="fa-solid fa-trash-can"></i> Clear History</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="table-toolbar">
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;">
+                            <input id="histSearch" type="text" class="form-control" style="max-width:280px;" placeholder="Search title, URL, platform…" oninput="loadHistory()">
+                            <select id="histPlatform" class="form-control" style="max-width:160px;" onchange="loadHistory()">
+                                <option value="ALL">All Platforms</option>
+                                <option value="YouTube">YouTube</option>
+                                <option value="TikTok">TikTok</option>
+                                <option value="Instagram">Instagram</option>
+                                <option value="Tumblr">Tumblr</option>
+                                <option value="Vimeo">Vimeo</option>
+                                <option value="X / Twitter">X / Twitter</option>
+                                <option value="Universal">Universal</option>
+                            </select>
+                            <select id="histType" class="form-control" style="max-width:140px;" onchange="loadHistory()">
+                                <option value="ALL">All Types</option>
+                                <option value="VIDEO">Video</option>
+                                <option value="AUDIO">Audio</option>
+                                <option value="SUBTITLE">Subtitle</option>
+                            </select>
+                        </div>
+                        <span id="historyCountLabel" class="mono text-muted" style="font-size:12px;">0 records</span>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th>Media Title / URL</th>
+                                <th>Platform</th>
+                                <th>Type</th>
+                                <th>Quality</th>
+                                <th>Size</th>
+                                <th>Status</th>
+                                <th>Timestamp</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="historyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 6: ANALYTICS & INSIGHTS -->
+            <section id="view-analytics" class="view-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Analytics &amp; Telemetry</h2>
+                        <p>Real-time visualization of your download volume, source platforms, and media formats.</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadAnalytics()"><i class="fa-solid fa-rotate"></i> Refresh Charts</button>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Total Downloads</div>
+                            <div id="anTotal" class="kpi-value">0</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--brand-soft);color:var(--brand);"><i class="fa-solid fa-download"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Total Bandwidth</div>
+                            <div id="anVolume" class="kpi-value">0 MB</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--accent-soft);color:var(--accent);"><i class="fa-solid fa-database"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Completion Rate</div>
+                            <div id="anRate" class="kpi-value">100%</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--success-soft);color:var(--success);"><i class="fa-solid fa-shield-check"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Library Items</div>
+                            <div id="anSaved" class="kpi-value">0</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning);"><i class="fa-solid fa-bookmark"></i></div>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:18px;">
+                    <div class="card">
+                        <div class="card-title"><i class="fa-solid fa-chart-area text-brand"></i> 7-Day Download Trend</div>
+                        <div class="chart-box"><canvas id="trendChart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><i class="fa-solid fa-chart-pie text-accent"></i> Platform Breakdown</div>
+                        <div class="chart-box"><canvas id="platformChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><i class="fa-solid fa-chart-column text-success"></i> Media Type Distribution</div>
+                    <div class="chart-box" style="height:220px;"><canvas id="typeChart"></canvas></div>
+                </div>
+            </section>
+
+            <!-- VIEW 7: DEVELOPER API PORTAL -->
+            <section id="view-api" class="view-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Developer REST API Portal</h2>
+                        <p>Integrate StreamVault's media analysis, batch queue, and history services into external apps.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="testHealthApi()"><i class="fa-solid fa-flask"></i> Test Live Health API</button>
+                </div>
+
+                <div class="card">
+                    <pre id="apiTestOutput" class="code-block hidden" style="margin-top:0;margin-bottom:18px;"></pre>
+
+                    <div class="api-endpoint-card">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span class="method-badge POST">POST</span>
+                            <code class="mono" style="font-weight:700;">/api/video/analyze</code>
+                            <span class="text-secondary" style="font-size:12.5px;">Extract video metadata, uploader, views, and real format list</span>
+                        </div>
+                        <div class="code-block">{ "url": "VIDEO_URL_HERE" }</div>
+                    </div>
+
+                    <div class="api-endpoint-card">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span class="method-badge POST">POST</span>
+                            <code class="mono" style="font-weight:700;">/api/video/playlist</code>
+                            <span class="text-secondary" style="font-size:12.5px;">Inspect up to 50 entries in a playlist or channel</span>
+                        </div>
+                    </div>
+
+                    <div class="api-endpoint-card">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span class="method-badge POST">POST</span>
+                            <code class="mono" style="font-weight:700;">/api/jobs/batch</code>
+                            <span class="text-secondary" style="font-size:12.5px;">Submit up to 25 concurrent download jobs to worker pool</span>
+                        </div>
+                        <div class="code-block">{ "formatId": "720p_mp4", "urls": ["VIDEO_URL_1", "VIDEO_URL_2"] }</div>
+                    </div>
+
+                    <div class="api-endpoint-card">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span class="method-badge GET">GET</span>
+                            <code class="mono" style="font-weight:700;">/api/history?q=&amp;platform=ALL&amp;type=ALL</code>
+                            <span class="text-secondary" style="font-size:12.5px;">Query filtered download audit logs</span>
+                        </div>
+                    </div>
+
+                    <div class="api-endpoint-card">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span class="method-badge GET">GET</span>
+                            <code class="mono" style="font-weight:700;">/api/history/export</code>
+                            <span class="text-secondary" style="font-size:12.5px;">Download history as UTF-8 CSV report</span>
+                        </div>
+                    </div>
+
+                    <div class="api-endpoint-card">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span class="method-badge GET">GET</span>
+                            <code class="mono" style="font-weight:700;">/api/system/status</code>
+                            <span class="text-secondary" style="font-size:12.5px;">Engine telemetry: yt-dlp, FFmpeg, JVM heap, DB counts</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 8: SUPPORT CENTER -->
+            <section id="view-support" class="view-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Enterprise Support Center</h2>
+                        <p>Submit bug reports, feature requests, or extractor issues directly to the SQL Server ticket desk.</p>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title"><i class="fa-solid fa-ticket text-brand"></i> Open New Ticket</div>
+                        <form onsubmit="submitTicket(event)">
+                            <div style="margin-bottom:14px;">
+                                <label class="form-label">Subject</label>
+                                <input id="ticketSubject" type="text" class="form-control" required placeholder="e.g., Request support for new platform">
+                            </div>
+                            <div style="margin-bottom:14px;">
+                                <label class="form-label">Priority</label>
+                                <select id="ticketPriority" class="form-control">
+                                    <option value="NORMAL">Normal</option>
+                                    <option value="HIGH">High</option>
+                                    <option value="LOW">Low</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom:16px;">
+                                <label class="form-label">Details</label>
+                                <textarea id="ticketMessage" class="form-control" required placeholder="Describe your issue or request clearly…"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width:100%;">
+                                <i class="fa-solid fa-paper-plane"></i> Submit Ticket
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title"><i class="fa-solid fa-inbox text-accent"></i> Ticket Tracker</div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                <tr>
+                                    <th>Ref</th>
+                                    <th>Subject</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                                </thead>
+                                <tbody id="ticketsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 9: SYSTEM CONSOLE -->
+            <section id="view-console" class="view-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>System Health &amp; Diagnostics Console</h2>
+                        <p>Live operational telemetry of the Spring Boot backend, yt-dlp binary, FFmpeg, and SQL Server database.</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadSystemConsole()"><i class="fa-solid fa-rotate"></i> Refresh Metrics</button>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">yt-dlp Engine</div>
+                            <div id="sysYtDlp" class="kpi-value mono" style="font-size:18px;">—</div>
+                            <div class="kpi-sub"><span class="status-pill online">ONLINE</span></div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--success-soft);color:var(--success);"><i class="fa-solid fa-terminal"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">FFmpeg Muxer</div>
+                            <div id="sysFfmpeg" class="kpi-value" style="font-size:18px;">Checking</div>
+                            <div class="kpi-sub"><span id="sysFfmpegBadge" class="status-pill warning">OPTIONAL</span></div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--accent-soft);color:var(--accent);"><i class="fa-solid fa-film"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Runtime</div>
+                            <div id="sysJava" class="kpi-value" style="font-size:18px;">Java 21</div>
+                            <div id="sysCores" class="kpi-sub">—</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--brand-soft);color:var(--brand);"><i class="fa-brands fa-java"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Uptime</div>
+                            <div id="sysUptime" class="kpi-value mono" style="font-size:18px;">0m</div>
+                            <div id="sysThreads" class="kpi-sub">—</div>
+                        </div>
+                        <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning);"><i class="fa-solid fa-stopwatch"></i></div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title"><i class="fa-solid fa-microchip text-brand"></i> JVM Memory Allocation</div>
+                        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px;" class="mono">
+                            <span>Heap Usage</span>
+                            <span id="sysHeapText">0 MB / 0 MB</span>
+                        </div>
+                        <div class="progress-track" style="height:12px;">
+                            <div id="sysHeapBar" class="progress-fill" style="width:15%;"></div>
+                        </div>
+                        <div class="text-muted" style="margin-top:14px;font-size:12.5px;">
+                            Host OS: <strong id="sysOs" style="color:var(--text-primary);">—</strong>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title"><i class="fa-solid fa-database text-accent"></i> SQL Server Record Summary</div>
+                        <div class="grid-2" style="gap:12px;">
+                            <div style="padding:12px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border);">
+                                <div class="text-muted" style="font-size:11px;text-transform:uppercase;">Registered Users</div>
+                                <div id="sysUsers" class="mono" style="font-size:20px;font-weight:700;">0</div>
+                            </div>
+                            <div style="padding:12px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border);">
+                                <div class="text-muted" style="font-size:11px;text-transform:uppercase;">Download Logs</div>
+                                <div id="sysRecords" class="mono" style="font-size:20px;font-weight:700;">0</div>
+                            </div>
+                            <div style="padding:12px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border);">
+                                <div class="text-muted" style="font-size:11px;text-transform:uppercase;">Saved Bookmarks</div>
+                                <div id="sysBookmarks" class="mono" style="font-size:20px;font-weight:700;">0</div>
+                            </div>
+                            <div style="padding:12px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border);">
+                                <div class="text-muted" style="font-size:11px;text-transform:uppercase;">Support Tickets</div>
+                                <div id="sysTickets" class="mono" style="font-size:20px;font-weight:700;">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 10: PROFILE & SETTINGS -->
+            <section id="view-settings" class="view-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Profile &amp; Workspace Preferences</h2>
+                        <p>Update your identity, default download preset, theme, and BCrypt security credentials.</p>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title"><i class="fa-solid fa-user-gear text-brand"></i> Account Profile</div>
+                        <form onsubmit="saveProfile(event)">
+                            <div style="margin-bottom:13px;">
+                                <label class="form-label">Display Name</label>
+                                <input id="profDisplayName" type="text" class="form-control" th:value="${user.displayName}">
+                            </div>
+                            <div style="margin-bottom:13px;">
+                                <label class="form-label">Email Address</label>
+                                <input id="profEmail" type="email" class="form-control" th:value="${user.email}">
+                            </div>
+                            <div class="grid-2" style="gap:12px;margin-bottom:13px;">
+                                <div>
+                                    <label class="form-label">Phone Number</label>
+                                    <input id="profPhone" type="text" class="form-control" th:value="${user.phoneNumber}">
+                                </div>
+                                <div>
+                                    <label class="form-label">Birthdate</label>
+                                    <input id="profBirthdate" type="date" class="form-control" th:value="${user.birthdate}">
+                                </div>
+                            </div>
+                            <div class="grid-2" style="gap:12px;margin-bottom:16px;">
+                                <div>
+                                    <label class="form-label">Default Quality Preset</label>
+                                    <select id="prefQuality" class="form-control">
+                                        <option value="best_mp4" th:selected="${user.defaultQuality == 'best_mp4'}">Best Available HD</option>
+                                        <option value="1080p_mp4" th:selected="${user.defaultQuality == '1080p_mp4'}">1080p Full HD</option>
+                                        <option value="720p_mp4" th:selected="${user.defaultQuality == '720p_mp4'}">720p HD</option>
+                                        <option value="480p_mp4" th:selected="${user.defaultQuality == '480p_mp4'}">480p SD</option>
+                                        <option value="best_audio" th:selected="${user.defaultQuality == 'best_audio'}">Audio (M4A)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label">Portal Theme</label>
+                                    <select id="prefTheme" class="form-control" onchange="applyTheme(this.value, false)">
+                                        <option value="dark" th:selected="${user.themePreference == 'dark'}">Dark Enterprise</option>
+                                        <option value="light" th:selected="${user.themePreference == 'light'}">Light Enterprise</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width:100%;">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Profile &amp; Preferences
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title"><i class="fa-solid fa-lock text-warning"></i> Security &amp; Password</div>
+                        <form onsubmit="updatePassword(event)">
+                            <div style="margin-bottom:13px;">
+                                <label class="form-label">Current Password</label>
+                                <input id="curPwdInput" type="password" class="form-control" required placeholder="Enter current password">
+                            </div>
+                            <div style="margin-bottom:10px;">
+                                <label class="form-label">New Password</label>
+                                <input id="newPwdInput" type="password" class="form-control" required minlength="6" placeholder="At least 6 characters">
+                            </div>
+                            <div class="progress-track" style="margin-bottom:16px;">
+                                <div id="pwdStrengthBar" class="progress-fill" style="width:0%;"></div>
+                            </div>
+                            <button type="submit" class="btn btn-secondary" style="width:100%;">
+                                <i class="fa-solid fa-key"></i> Update BCrypt Password
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- COMMAND PALETTE MODAL (Ctrl+K) -->
+<div id="cmdPaletteModal" class="modal-overlay hidden" onclick="if(event.target===this) toggleCommandPalette(false)">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div style="display:flex;align-items:center;gap:10px;width:100%;">
+                <i class="fa-solid fa-magnifying-glass text-muted"></i>
+                <input id="cmdSearchInput" type="text" placeholder="Type a command or destination…" oninput="filterCommands(this.value)"
+                       style="border:none;outline:none;background:transparent;color:var(--text-primary);font-size:14px;width:100%;">
+                <button class="btn btn-secondary btn-sm" onclick="toggleCommandPalette(false)">ESC</button>
+            </div>
+        </div>
+        <div id="cmdPaletteList" class="cmd-list">
+            <button class="cmd-item" onclick="switchView('studio');toggleCommandPalette(false)"><i class="fa-solid fa-wand-magic-sparkles"></i> Go to Media Studio</button>
+            <button class="cmd-item" onclick="switchView('batch');toggleCommandPalette(false)"><i class="fa-solid fa-layer-group"></i> Go to Batch &amp; Live Queue</button>
+            <button class="cmd-item" onclick="switchView('playlist');toggleCommandPalette(false)"><i class="fa-solid fa-list-check"></i> Go to Playlist Studio</button>
+            <button class="cmd-item" onclick="switchView('library');toggleCommandPalette(false)"><i class="fa-regular fa-bookmark"></i> Go to Saved Library</button>
+            <button class="cmd-item" onclick="switchView('history');toggleCommandPalette(false)"><i class="fa-solid fa-clock-rotate-left"></i> Go to Download History</button>
+            <button class="cmd-item" onclick="switchView('analytics');toggleCommandPalette(false)"><i class="fa-solid fa-chart-line"></i> Go to Analytics &amp; Insights</button>
+            <button class="cmd-item" onclick="switchView('api');toggleCommandPalette(false)"><i class="fa-solid fa-code"></i> Open Developer API Portal</button>
+            <button class="cmd-item" onclick="switchView('console');toggleCommandPalette(false)"><i class="fa-solid fa-server"></i> Open System Console</button>
+            <button class="cmd-item" onclick="switchView('settings');toggleCommandPalette(false)"><i class="fa-solid fa-sliders"></i> Open Profile &amp; Settings</button>
+            <button class="cmd-item" onclick="toggleTheme();toggleCommandPalette(false)"><i class="fa-solid fa-circle-half-stroke"></i> Toggle Light / Dark Theme</button>
+            <button class="cmd-item" onclick="window.location.href='/api/history/export';toggleCommandPalette(false)"><i class="fa-solid fa-file-csv"></i> Export Download History (CSV)</button>
+        </div>
+    </div>
+</div>
+
+<!-- ADD BOOKMARK MODAL -->
+<div id="bookmarkModal" class="modal-overlay hidden" onclick="if(event.target===this) closeBookmarkModal()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="font-size:15px;font-weight:700;"><i class="fa-regular fa-bookmark text-brand"></i> Save to Library</h3>
+            <button class="btn btn-secondary btn-sm" onclick="closeBookmarkModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form class="modal-body" onsubmit="submitBookmark(event)">
+            <input id="bmThumb" type="hidden">
+            <input id="bmPlatform" type="hidden">
+            <input id="bmDuration" type="hidden">
+            <div style="margin-bottom:12px;">
+                <label class="form-label">Video URL</label>
+                <input id="bmUrl" type="url" class="form-control" required placeholder="Paste video link">
+            </div>
+            <div style="margin-bottom:12px;">
+                <label class="form-label">Title</label>
+                <input id="bmTitle" type="text" class="form-control" required placeholder="Give this video a clear title">
+            </div>
+            <div class="grid-2" style="gap:12px;margin-bottom:12px;">
+                <div>
+                    <label class="form-label">Collection</label>
+                    <select id="bmCollection" class="form-control">
+                        <option value="Watch Later">Watch Later</option>
+                        <option value="Favorites">Favorites</option>
+                        <option value="Tutorials">Tutorials</option>
+                        <option value="Music">Music</option>
+                        <option value="Research">Research</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Tags (comma separated)</label>
+                    <input id="bmTags" type="text" class="form-control" placeholder="study, demo, hd">
                 </div>
             </div>
-        </div>
-    </div>
-</section>
-
-<!-- Supported Platforms Badge Bar -->
-<section id="supported-apps" class="max-w-6xl mx-auto px-6 py-14">
-    <h2 class="text-center text-xl font-bold text-white mb-8">Download Videos From Any App or Social Platform</h2>
-    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-4 text-center">
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <i class="fa-brands fa-tumblr text-2xl text-blue-400 mb-2"></i>
-            <p class="text-xs font-semibold">Tumblr</p>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <i class="fa-brands fa-youtube text-2xl text-red-500 mb-2"></i>
-            <p class="text-xs font-semibold">YouTube</p>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <i class="fa-brands fa-tiktok text-2xl text-pink-400 mb-2"></i>
-            <p class="text-xs font-semibold">TikTok</p>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <i class="fa-brands fa-instagram text-2xl text-fuchsia-400 mb-2"></i>
-            <p class="text-xs font-semibold">Instagram</p>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <i class="fa-brands fa-facebook text-2xl text-blue-500 mb-2"></i>
-            <p class="text-xs font-semibold">Facebook</p>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <i class="fa-brands fa-x-twitter text-2xl text-slate-200 mb-2"></i>
-            <p class="text-xs font-semibold">X / Twitter</p>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <i class="fa-brands fa-pinterest text-2xl text-red-400 mb-2"></i>
-            <p class="text-xs font-semibold">Pinterest</p>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <i class="fa-brands fa-vimeo-v text-2xl text-cyan-400 mb-2"></i>
-            <p class="text-xs font-semibold">Vimeo</p>
-        </div>
-    </div>
-</section>
-
-<!-- How to Use Guide -->
-<section id="how-to" class="bg-slate-900/60 border-t border-slate-800 py-14 px-6">
-    <div class="max-w-6xl mx-auto">
-        <div class="text-center mb-10">
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-white">How to Download Videos in 3 Simple Steps</h2>
-            <p class="text-slate-400 text-sm mt-2">Fast, safe, and directly saved to your local Downloads directory</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-                <span class="px-3 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 font-bold text-xs">STEP 1</span>
-                <h3 class="text-lg font-bold text-white mt-4">Copy the Video Link</h3>
-                <p class="text-sm text-slate-400 mt-2">
-                    Open the Tumblr app or any social media website, locate the video you want to save, and copy its shareable URL to your clipboard.
-                </p>
+            <div style="margin-bottom:16px;">
+                <label class="form-label">Notes (Optional)</label>
+                <input id="bmNotes" type="text" class="form-control" placeholder="Why you saved this media…">
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-                <span class="px-3 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold text-xs">STEP 2</span>
-                <h3 class="text-lg font-bold text-white mt-4">Paste &amp; Fetch Options</h3>
-                <p class="text-sm text-slate-400 mt-2">
-                    Paste the link into the StreamVault input box above and click <strong>Fetch Video</strong> to inspect all available video resolutions.
-                </p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-                <span class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold text-xs">STEP 3</span>
-                <h3 class="text-lg font-bold text-white mt-4">Select Quality &amp; Download</h3>
-                <p class="text-sm text-slate-400 mt-2">
-                    Choose your desired MP4 quality or MP3 audio option and click <strong>Download Now</strong>.
-                </p>
-            </div>
-        </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fa-solid fa-check"></i> Save Bookmark</button>
+        </form>
     </div>
-</section>
+</div>
 
-<footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500 mt-auto">
-    &copy; 2026 StreamVault Universal Video Downloader. Powered by Spring Boot 3, Java 21 &amp; SQL Server.
-</footer>
+<!-- TOAST NOTIFICATION STACK -->
+<div id="toastContainer" class="toast-container"></div>
 
-<script>
-    let currentAnalyzedUrl = '';
-
-    async function pasteFromClipboard() {
-        try {
-            const text = await navigator.clipboard.readText();
-            if (text) {
-                document.getElementById('videoUrlInput').value = text;
-            }
-        } catch (err) {
-            alert('Please press Ctrl+V to paste your link.');
-        }
-    }
-
-    async function analyzeVideo() {
-        const urlInput = document.getElementById('videoUrlInput').value.trim();
-        const errorBanner = document.getElementById('errorBanner');
-        const loadingSpinner = document.getElementById('loadingSpinner');
-        const resultCard = document.getElementById('resultCard');
-
-        errorBanner.classList.add('hidden');
-        resultCard.classList.add('hidden');
-
-        if (!urlInput) {
-            errorBanner.textContent = 'Please paste a valid video URL first.';
-            errorBanner.classList.remove('hidden');
-            return;
-        }
-
-        loadingSpinner.classList.remove('hidden');
-
-        try {
-            const response = await fetch('/api/video/analyze', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: urlInput })
-            });
-
-            const data = await response.json();
-            loadingSpinner.classList.add('hidden');
-
-            if (!response.ok) {
-                errorBanner.textContent = data.error || 'Unable to fetch video options.';
-                errorBanner.classList.remove('hidden');
-                return;
-            }
-
-            currentAnalyzedUrl = data.sourceUrl;
-            document.getElementById('videoTitle').textContent = data.title;
-            document.getElementById('videoExtractor').textContent = data.extractor;
-            document.getElementById('videoDuration').textContent = data.durationText;
-
-            const thumbImg = document.getElementById('videoThumb');
-            thumbImg.src = data.thumbnail || 'https://placehold.co/640x360/0f172a/38bdf8?text=Video+Preview';
-
-            const select = document.getElementById('formatSelect');
-            select.innerHTML = '';
-            data.formats.forEach(fmt => {
-                const opt = document.createElement('option');
-                opt.value = fmt.formatId;
-                opt.textContent = fmt.label;
-                select.appendChild(opt);
-            });
-
-            resultCard.classList.remove('hidden');
-        } catch (err) {
-            loadingSpinner.classList.add('hidden');
-            errorBanner.textContent = 'Network error while analyzing video URL.';
-            errorBanner.classList.remove('hidden');
-        }
-    }
-
-    function triggerInstantDownload() {
-        if (!currentAnalyzedUrl) return;
-        const formatId = document.getElementById('formatSelect').value;
-        const statusText = document.getElementById('downloadStatusText');
-        statusText.classList.remove('hidden');
-
-        const downloadEndpoint = `/api/video/download?url=${encodeURIComponent(currentAnalyzedUrl)}&formatId=${encodeURIComponent(formatId)}`;
-        window.location.href = downloadEndpoint;
-
-        setTimeout(() => {
-            statusText.classList.add('hidden');
-        }, 8000);
-    }
-</script>
 </body>
 </html>

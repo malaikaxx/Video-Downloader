@@ -2,8 +2,7 @@ package com.streamvault;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.streamvault.VideoFormatDto;
-import com.streamvault.VideoMetadataDto;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -13,32 +12,434 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 @Service
 public class VideoDownloadService {
 
-    @Value("${streamvault.ytdlp.path:yt-dlp}")
-    private String ytDlpPath;
+    @Value("${streamvault.ytdlp.path:yt-dlp.exe}")
+    private String configuredYtDlpPath;
 
+    private String ytDlpPath;
+    private boolean ffmpegAvailable = false;
+    private String ytDlpVersion = "Unknown";
+    private final Instant startedAt = Instant.now();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @PostConstruct
+    public void init() {
+        File configured = new File(configuredYtDlpPath != null ? configuredYtDlpPath.trim() : "yt-dlp.exe");
+        if (configured.exists() && configured.isFile()) {
+            this.ytDlpPath = configured.getAbsolutePath();
+        } else {
+            File local = new File("yt-dlp.exe");
+            this.ytDlpPath = local.exists() ? local.getAbsolutePath() : "yt-dlp";
+        }
+        this.ffmpegAvailable = checkBinaryAvailable("ffmpeg", "-version");
+        this.ytDlpVersion = readCommandVersion(this.ytDlpPath, "--version");
+    }
+
+    private boolean checkBinaryAvailable(String binary, String flag) {
+        try {
+            Process p = new ProcessBuilder(binary, flag).redirectErrorStream(true).start();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                while (br.readLine() != null) { /* drain */ }
+            }
+            return p.waitFor() == 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String readCommandVersion(String binary, String flag) {
+        try {
+            Process p = new ProcessBuilder(binary, flag).redirectErrorStream(true).start();
+            String firstLine = null;
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                firstLine = br.readLine();
+                while (br.readLine() != null) { /* drain */ }
+            }
+            p.waitFor();
+            return firstLine != null && !firstLine.isBlank() ? firstLine.trim() : "Installed";
+        } catch (Exception e) {
+            return "Not Detected";
+        }
+    }
+
+    public boolean isFfmpegAvailable() {
+        return ffmpegAvailable;
+    }
+
+    public String getYtDlpPath() {
+        return ytDlpPath;
+    }
+
+    public String getYtDlpVersion() {
+        return ytDlpVersion;
+    }
+
+    public Map<String, Object> getEngineStatus() {
+        Runtime rt = Runtime.getRuntime();
+        long totalMem = rt.totalMemory();
+        long freeMem = rt.freeMemory();
+        long usedMem = totalMem - freeMem;
+        long maxMem = rt.maxMemory();
+        Duration uptime = Duration.between(startedAt, Instant.now());
+        String uptimeStr = String.format("%dh %dm %ds", uptime.toHours(), uptime.toMinutesPart(), uptime.toSecondsPart());
+
+        Map<String, Object> status = new LinkedHashMap<>();
+        status.put("ytDlpOnline", !"Not Detected".equals(ytDlpVersion));
+        status.put("ytDlpVersion", ytDlpVersion);
+        status.put("ytDlpPath", ytDlpPath);
+        status.put("ffmpegAvailable", ffmpegAvailable);
+        status.put("javaVersion", System.getProperty("java.version"));
+        status.put("osName", System.getProperty("os.name") + " (" + System.getProperty("os.arch") + ")");
+        status.put("cpuCores", rt.availableProcessors());
+        status.put("heapUsedMb", usedMem / (1024 * 1024));
+        status.put("heapMaxMb", maxMem / (1024 * 1024));
+        status.put("heapPercent", maxMem > 0 ? Math.round((usedMem * 100.0) / maxMem) : 0);
+        status.put("uptime", uptimeStr);
+        status.put("activeThreads", Thread.activeCount());
+        return status;
+    }
+
+    public static String detectPlatform(String url) {
+        if (url == null) return "Universal";
+        String u = url.toLowerCase();
+        if (u.contains("youtube.com") || u.contains("youtu.be")) return "YouTube";
+        if (u.contains("tiktok.com")) return "TikTok";
+        if (u.contains("instagram.com")) return "Instagram";
+        if (u.contains("twitter.com") || u.contains("x.com")) return "X / Twitter";
+        if (u.contains("facebook.com") || u.contains("fb.watch")) return "Facebook";
+        if (u.contains("tumblr.com")) return "Tumblr";
+        if (u.contains("vimeo.com")) return "Vimeo";
+        if (u.contains("reddit.com") || u.contains("v.redd.it")) return "Reddit";
+        if (u.contains("twitch.tv")) return "Twitch";
+        if (u.contains("dailymotion.com") || u.contains("dai.ly")) return "Dailymotion";
+        if (u.contains("soundcloud.com")) return "SoundCloud";
+        if (u.contains("linkedin.com")) return "LinkedIn";
+        if (u.contains("pinterest.com") || u.contains("pin.it")) return "Pinterest";
+        return "Universal";
+    }
+
+    public static String formatDuration(long durationSec) {
+        if (durationSec <= 0) return "Live / N/A";
+        long hrs = durationSec / 3600;
+        long mins = (durationSec % 3600) / 60;
+        long secs = durationSec % 60;
+        if (hrs > 0) {
+            return String.format("%d:%02d:%02d", hrs, mins, secs);
+        }
+        return String.format("%02d:%02d", mins, secs);
+    }
+
+    public static String formatBytes(long bytes) {
+        if (bytes <= 0) return "Auto";
+        if (bytes < 1024) return bytes + " B";
+        double kb = bytes / 1024.0;
+        if (kb < 1024) return String.format("%.1f KB", kb);
+        double mb = kb / 1024.0;
+        if (mb < 1024) return String.format("%.1f MB", mb);
+        double gb = mb / 1024.0;
+        return String.format("%.2f GB", gb);
+    }
+
+    public static String formatUploadDate(String raw) {
+        if (raw != null && raw.length() == 8 && raw.matches("\\d{8}")) {
+            return raw.substring(0, 4) + "-" + raw.substring(4, 6) + "-" + raw.substring(6, 8);
+        }
+        return raw != null ? raw : "";
+    }
+
     /**
-     * Inspects any pasted social video URL (Tumblr, YouTube, TikTok, Instagram, X, Facebook, etc.)
-     * and returns real-time metadata + selectable download options.
+     * Analyzes video URL using yt-dlp and extracts rich metadata + real available formats.
      */
     public VideoMetadataDto analyzeVideoUrl(String videoUrl) throws Exception {
-        ProcessBuilder pb = new ProcessBuilder(
-                ytDlpPath,
-                "--dump-single-json",
-                "--no-playlist",
-                "--no-warnings",
-                videoUrl
-        );
-        pb.redirectErrorStream(true);
+        List<String> command = YtDlpCommandFactory.createAnalyzeCommand(ytDlpPath, videoUrl);
+        String rawOutput = executeAndCapture(command);
 
+        String jsonLine = extractJsonLine(rawOutput);
+        if (jsonLine == null) {
+            throw new RuntimeException(buildFriendlyError(rawOutput));
+        }
+
+        JsonNode rootNode = objectMapper.readTree(jsonLine);
+        String title = rootNode.path("title").asText("Untitled Video");
+        String thumbnail = rootNode.path("thumbnail").asText("");
+        String extractor = rootNode.path("extractor_key").asText(
+                rootNode.path("extractor").asText(detectPlatform(videoUrl)));
+        if (extractor == null || extractor.isBlank() || "generic".equalsIgnoreCase(extractor)) {
+            extractor = detectPlatform(videoUrl);
+        }
+
+        long durationSec = rootNode.has("duration") && !rootNode.get("duration").isNull()
+                ? rootNode.get("duration").asLong(0) : 0;
+        String durationText = formatDuration(durationSec);
+
+        // Estimate available heights & file sizes from actual yt-dlp formats array
+        Set<Integer> availableHeights = new TreeSet<>(Collections.reverseOrder());
+        Map<Integer, Long> bestSizeByHeight = new HashMap<>();
+        Map<Integer, String> bestFpsByHeight = new HashMap<>();
+        Map<Integer, String> bestCodecByHeight = new HashMap<>();
+        long bestAudioSize = 0L;
+        String bestAudioCodec = "AAC / Opus";
+
+        JsonNode formatsNode = rootNode.path("formats");
+        if (formatsNode.isArray()) {
+            for (JsonNode f : formatsNode) {
+                int h = f.path("height").asInt(0);
+                String vcodec = f.path("vcodec").asText("none");
+                String acodec = f.path("acodec").asText("none");
+                long size = f.path("filesize").asLong(f.path("filesize_approx").asLong(0));
+                int fps = f.path("fps").asInt(0);
+
+                if (h > 0 && !"none".equalsIgnoreCase(vcodec)) {
+                    availableHeights.add(h);
+                    if (size > bestSizeByHeight.getOrDefault(h, 0L)) {
+                        bestSizeByHeight.put(h, size);
+                    }
+                    if (fps > 0) {
+                        bestFpsByHeight.put(h, fps + "fps");
+                    }
+                    if (!vcodec.isBlank()) {
+                        bestCodecByHeight.put(h, simplifyCodec(vcodec));
+                    }
+                } else if ("none".equalsIgnoreCase(vcodec) && !"none".equalsIgnoreCase(acodec)) {
+                    if (size > bestAudioSize) {
+                        bestAudioSize = size;
+                        bestAudioCodec = simplifyCodec(acodec);
+                    }
+                }
+            }
+        }
+
+        boolean hasSubtitles = (rootNode.has("subtitles") && rootNode.get("subtitles").size() > 0)
+                || (rootNode.has("automatic_captions") && rootNode.get("automatic_captions").size() > 0);
+
+        List<VideoFormatDto> formats = new ArrayList<>();
+
+        // Recommended Best MP4
+        formats.add(new VideoFormatDto(
+                "best_mp4", "mp4", "Best Available HD",
+                formatBytes(findClosestSize(bestSizeByHeight, 1080)),
+                false, "Smart auto-select for highest compatible quality",
+                findClosestFps(bestFpsByHeight, 1080), "H.264/MP4", "AAC",
+                "VIDEO", "RECOMMENDED", findClosestSize(bestSizeByHeight, 1080), true
+        ));
+
+        int[] presets = {2160, 1440, 1080, 720, 480, 360};
+        String[] presetIds = {"2160p_mp4", "1440p_mp4", "1080p_mp4", "720p_mp4", "480p_mp4", "360p_mp4"};
+        String[] presetLabels = {"4K Ultra HD", "2K Quad HD", "1080p Full HD", "720p HD", "480p SD", "360p Lite"};
+        String[] presetBadges = {"4K UHD", "2K QHD", "FULL HD", "HD", "SD", "FAST"};
+        String[] presetDesc = {
+                "Ultra-sharp cinema clarity",
+                "High-detail desktop viewing",
+                "Crisp standard HD output",
+                "Balanced quality & file size",
+                "Compact mobile-friendly MP4",
+                "Fastest download & minimal size"
+        };
+
+        for (int i = 0; i < presets.length; i++) {
+            int p = presets[i];
+            boolean show = availableHeights.isEmpty()
+                    ? (p == 1080 || p == 720 || p == 480)
+                    : hasHeightNear(availableHeights, p);
+            // Without ffmpeg, prefer <= 1080p progressive options to remain clearly labelled
+            if (!ffmpegAvailable && (p == 2160 || p == 1440) && !bestSizeByHeight.containsKey(p)) {
+                continue;
+            }
+            if (show) {
+                long est = findClosestSize(bestSizeByHeight, p);
+                formats.add(new VideoFormatDto(
+                        presetIds[i], "mp4", presetLabels[i], formatBytes(est),
+                        false, presetDesc[i],
+                        findClosestFps(bestFpsByHeight, p),
+                        findClosestCodec(bestCodecByHeight, p), "AAC",
+                        "VIDEO", presetBadges[i], est, false
+                ));
+            }
+        }
+
+        // Audio Formats
+        formats.add(new VideoFormatDto(
+                "best_audio", "m4a", "Master Audio (M4A)", formatBytes(bestAudioSize),
+                true, "Lossless container stream, instant extract",
+                "—", "Audio Only", bestAudioCodec,
+                "AUDIO", "M4A", bestAudioSize, false
+        ));
+        formats.add(new VideoFormatDto(
+                "audio_mp3", ffmpegAvailable ? "mp3" : "m4a",
+                ffmpegAvailable ? "MP3 High-Bitrate (320k)" : "Audio Track (MP3/M4A)",
+                formatBytes(bestAudioSize),
+                true, ffmpegAvailable ? "Converted studio MP3 via FFmpeg" : "Original stream audio (install FFmpeg for MP3)",
+                "—", "Audio Only", ffmpegAvailable ? "MP3" : bestAudioCodec,
+                "AUDIO", "MP3", bestAudioSize, false
+        ));
+        if (ffmpegAvailable) {
+            formats.add(new VideoFormatDto(
+                    "audio_wav", "wav", "Uncompressed WAV", "Lossless",
+                    true, "Studio editing WAV audio track",
+                    "—", "Audio Only", "PCM",
+                    "AUDIO", "WAV", 0L, false
+            ));
+        }
+
+        // Subtitles option
+        if (hasSubtitles) {
+            formats.add(new VideoFormatDto(
+                    "subtitle_en", ffmpegAvailable ? "srt" : "vtt",
+                    "English Subtitles", "Text",
+                    true, "Download closed captions / auto-captions",
+                    "—", "Text Track", "UTF-8",
+                    "SUBTITLE", "CC / SRT", 0L, false
+            ));
+        }
+
+        VideoMetadataDto dto = new VideoMetadataDto(videoUrl, title, thumbnail, extractor, durationText, formats);
+        dto.setVideoId(rootNode.path("id").asText(""));
+        dto.setUploader(rootNode.path("uploader").asText(rootNode.path("channel").asText("")));
+        dto.setUploadDate(formatUploadDate(rootNode.path("upload_date").asText("")));
+        if (rootNode.has("view_count") && !rootNode.get("view_count").isNull()) {
+            dto.setViewCount(rootNode.get("view_count").asLong());
+        }
+        if (rootNode.has("like_count") && !rootNode.get("like_count").isNull()) {
+            dto.setLikeCount(rootNode.get("like_count").asLong());
+        }
+        String desc = rootNode.path("description").asText("");
+        dto.setDescription(desc.length() > 600 ? desc.substring(0, 600) + "..." : desc);
+        dto.setHasSubtitles(hasSubtitles);
+
+        JsonNode tagsNode = rootNode.path("tags");
+        if (tagsNode.isArray()) {
+            List<String> tags = new ArrayList<>();
+            for (int i = 0; i < Math.min(tagsNode.size(), 8); i++) {
+                tags.add(tagsNode.get(i).asText());
+            }
+            dto.setTags(tags);
+        }
+
+        return dto;
+    }
+
+    /**
+     * Inspects a playlist or channel URL and returns up to 50 entries.
+     */
+    public VideoMetadataDto analyzePlaylistUrl(String playlistUrl) throws Exception {
+        List<String> command = YtDlpCommandFactory.createPlaylistAnalyzeCommand(ytDlpPath, playlistUrl);
+        String rawOutput = executeAndCapture(command);
+
+        String jsonLine = extractJsonLine(rawOutput);
+        if (jsonLine == null) {
+            throw new RuntimeException(buildFriendlyError(rawOutput));
+        }
+
+        JsonNode root = objectMapper.readTree(jsonLine);
+        String title = root.path("title").asText("Playlist Collection");
+        String uploader = root.path("uploader").asText(root.path("channel").asText(""));
+        String extractor = root.path("extractor_key").asText(detectPlatform(playlistUrl));
+
+        List<PlaylistEntryDto> entries = new ArrayList<>();
+        JsonNode entriesNode = root.path("entries");
+        if (entriesNode.isArray()) {
+            int idx = 1;
+            for (JsonNode e : entriesNode) {
+                if (e == null || e.isNull()) continue;
+                String id = e.path("id").asText("");
+                String eTitle = e.path("title").asText("Video #" + idx);
+                String eUrl = e.path("url").asText("");
+                if (eUrl.isBlank() && !id.isBlank() && "YouTube".equalsIgnoreCase(detectPlatform(playlistUrl))) {
+                    eUrl = "https://www.youtube.com/watch?v=" + id;
+                } else if (!eUrl.startsWith("http") && !id.isBlank()) {
+                    eUrl = "https://www.youtube.com/watch?v=" + id;
+                }
+                long dur = e.has("duration") && !e.get("duration").isNull() ? e.get("duration").asLong(0) : 0;
+                String thumb = "";
+                if (e.has("thumbnails") && e.get("thumbnails").isArray() && e.get("thumbnails").size() > 0) {
+                    thumb = e.get("thumbnails").get(0).path("url").asText("");
+                }
+                String eUploader = e.path("uploader").asText(uploader);
+                entries.add(new PlaylistEntryDto(idx++, id, eTitle, eUrl, formatDuration(dur), thumb, eUploader));
+            }
+        }
+
+        VideoMetadataDto dto = new VideoMetadataDto(playlistUrl, title,
+                entries.isEmpty() ? "" : entries.get(0).getThumbnail(),
+                extractor, entries.size() + " videos", Collections.emptyList());
+        dto.setPlaylist(true);
+        dto.setPlaylistCount(entries.size());
+        dto.setUploader(uploader);
+        dto.setPlaylistEntries(entries);
+        return dto;
+    }
+
+    /**
+     * Backward-compatible instant download method.
+     */
+    public Path downloadVideoToTempFile(String videoUrl, String formatId) throws Exception {
+        return downloadVideoWithOptions(videoUrl, formatId, null, null, false, null, null);
+    }
+
+    /**
+     * Downloads video/audio/subtitles with optional clip range, metadata embedding,
+     * and real-time progress line callback.
+     */
+    public Path downloadVideoWithOptions(String videoUrl,
+                                         String formatId,
+                                         String clipStart,
+                                         String clipEnd,
+                                         boolean embedMetadata,
+                                         Consumer<String> progressLineConsumer,
+                                         Consumer<Process> processConsumer) throws Exception {
+        Path tempDir = Files.createTempDirectory("streamvault_dl_");
+        String outputTemplate = tempDir.resolve("video_%(id)s.%(ext)s").toString();
+
+        List<String> command = YtDlpCommandFactory.createDownloadCommand(
+                ytDlpPath, outputTemplate, videoUrl, formatId, ffmpegAvailable, clipStart, clipEnd, embedMetadata
+        );
+
+        ProcessBuilder pb = new ProcessBuilder(command);
+        pb.redirectErrorStream(true);
         Process process = pb.start();
+        if (processConsumer != null) {
+            processConsumer.accept(process);
+        }
+
+        StringBuilder errorBuf = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (progressLineConsumer != null) {
+                    progressLineConsumer.accept(line);
+                }
+                if (errorBuf.length() < 4000) {
+                    errorBuf.append(line).append("\n");
+                }
+            }
+        }
+
+        int exitCode = process.waitFor();
+        if (exitCode != 0) {
+            deleteDirectoryQuietly(tempDir);
+            throw new RuntimeException(buildFriendlyError(errorBuf.toString()));
+        }
+
+        try (var stream = Files.list(tempDir)) {
+            return stream.filter(Files::isRegularFile)
+                    .filter(p -> !p.getFileName().toString().endsWith(".part"))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Downloaded file not found in temporary storage."));
+        }
+    }
+
+    private String executeAndCapture(List<String> command) throws Exception {
+        ProcessBuilder pb = new ProcessBuilder(command);
+        pb.redirectErrorStream(true);
+        Process process = pb.start();
+
         StringBuilder output = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
@@ -46,144 +447,94 @@ public class VideoDownloadService {
                 output.append(line).append("\n");
             }
         }
-
-        boolean finished = process.waitFor(45, TimeUnit.SECONDS);
-        if (!finished || process.exitValue() != 0) {
-            // Print the real yt-dlp error to your IntelliJ console
-            System.err.println("--- YT-DLP ERROR OUTPUT ---");
-            System.err.println(output.toString());
-            throw new IllegalStateException("yt-dlp failed: " + (output.length() > 200 ? output.substring(0, 200) + "..." : output.toString()));
-        }
-
-        String rawOut = output.toString().trim();
-        int jsonStart = rawOut.indexOf('{');
-        if (jsonStart > 0) {
-            rawOut = rawOut.substring(jsonStart);
-        }
-
-        JsonNode root = objectMapper.readTree(rawOut);
-
-        VideoMetadataDto metadata = new VideoMetadataDto();
-        metadata.setSourceUrl(videoUrl);
-        metadata.setTitle(root.path("title").asText("Social Media Video"));
-        metadata.setThumbnail(root.path("thumbnail").asText(""));
-        metadata.setExtractor(root.path("extractor_key").asText("Universal").toUpperCase());
-
-        int durationSec = root.path("duration").asInt(0);
-        metadata.setDurationText(formatDuration(durationSec));
-
-        List<VideoFormatDto> formatOptions = new ArrayList<>();
-        formatOptions.add(new VideoFormatDto("best_mp4", "mp4", "Best Available HD", "Auto", false, "MP4 - Best Quality (HD Video + Audio)"));
-        formatOptions.add(new VideoFormatDto("720p_mp4", "mp4", "720p HD", "Standard HD", false, "MP4 - 720p HD Quality"));
-        formatOptions.add(new VideoFormatDto("480p_mp4", "mp4", "480p SD", "Data Saver", false, "MP4 - 480p Standard Quality"));
-        formatOptions.add(new VideoFormatDto("best_audio", "mp3", "Audio Only (192kbps)", "Audio Track", true, "MP3 / M4A - Audio Only"));
-
-        JsonNode formatsNode = root.path("formats");
-        if (formatsNode.isArray()) {
-            Set<String> seenResolutions = new HashSet<>();
-            for (JsonNode fmt : formatsNode) {
-                String formatId = fmt.path("format_id").asText("");
-                String ext = fmt.path("ext").asText("mp4");
-                String vcodec = fmt.path("vcodec").asText("none");
-                String acodec = fmt.path("acodec").asText("none");
-                int height = fmt.path("height").asInt(0);
-                long filesize = fmt.path("filesize").asLong(fmt.path("filesize_approx").asLong(0));
-
-                if (!"none".equals(vcodec) && !"none".equals(acodec) && height > 0) {
-                    String resKey = height + "p_" + ext;
-                    if (!seenResolutions.contains(resKey)) {
-                        seenResolutions.add(resKey);
-                        String sizeStr = filesize > 0 ? String.format("%.1f MB", filesize / (1024.0 * 1024.0)) : "Direct Stream";
-                        formatOptions.add(new VideoFormatDto(
-                                formatId,
-                                ext,
-                                height + "p",
-                                sizeStr,
-                                false,
-                                ext.toUpperCase() + " - " + height + "p Direct (" + sizeStr + ")"
-                        ));
-                    }
-                }
-            }
-        }
-
-        metadata.setFormats(formatOptions);
-        return metadata;
+        process.waitFor();
+        return output.toString();
     }
 
-    /**
-     * Downloads the requested format to a temporary file so the controller can stream it
-     * directly to the user's browser Downloads folder with Content-Disposition: attachment.
-     */
-    public Path downloadVideoToTempFile(String videoUrl, String selectedFormatId) throws Exception {
-        Path tempDir = Files.createTempDirectory("streamvault_dl_");
-        String outputTemplate = tempDir.resolve("video_%(id)s.%(ext)s").toString();
-
-        List<String> command = new ArrayList<>();
-        command.add(ytDlpPath);
-        command.add("--no-playlist");
-        command.add("--concurrent-fragments");
-        command.add("8"); // Multi-threaded chunk downloading
-        command.add("--socket-timeout");
-        command.add("15");
-
-        switch (selectedFormatId) {
-            case "best_mp4":
-                command.add("-f");
-                command.add("best[ext=mp4]/best");
-                break;
-            case "720p_mp4":
-                command.add("-f");
-                command.add("best[height<=720][ext=mp4]/best[height<=720]/best");
-                break;
-            case "480p_mp4":
-                command.add("-f");
-                command.add("best[height<=480][ext=mp4]/best[height<=480]/best");
-                break;
-            case "best_audio":
-                command.add("-f");
-                command.add("bestaudio[ext=m4a]/bestaudio/best");
-                break;
-            default:
-                command.add("-f");
-                command.add(selectedFormatId + "/best");
-                break;
-        }
-
-        command.add("-o");
-        command.add(outputTemplate);
-        command.add(videoUrl);
-
-        ProcessBuilder pb = new ProcessBuilder(command);
-        pb.redirectErrorStream(true);
-        Process process = pb.start();
-
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-            while (reader.readLine() != null) {
-                // Consume stream rapidly
+    private String extractJsonLine(String rawOutput) {
+        String[] lines = rawOutput.split("\\r?\\n");
+        for (int i = lines.length - 1; i >= 0; i--) {
+            String trimmed = lines[i].trim();
+            if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+                return trimmed;
             }
         }
-
-        boolean completed = process.waitFor(2, TimeUnit.MINUTES);
-        if (!completed || process.exitValue() != 0) {
-            throw new IllegalStateException("Failed to download the selected video stream.");
-        }
-
-        File[] files = tempDir.toFile().listFiles();
-        if (files == null || files.length == 0) {
-            throw new IllegalStateException("Downloaded file not found.");
-        }
-        return files[0].toPath();
+        return null;
     }
 
-    private String formatDuration(int totalSeconds) {
-        if (totalSeconds <= 0) return "Live / Short Clip";
-        int hours = totalSeconds / 3600;
-        int minutes = (totalSeconds % 3600) / 60;
-        int seconds = totalSeconds % 60;
-        if (hours > 0) {
-            return String.format("%d:%02d:%02d", hours, minutes, seconds);
+    private String buildFriendlyError(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "Unable to process this URL. Please verify the link is public and reachable.";
         }
-        return String.format("%02d:%02d", minutes, seconds);
+        if (raw.contains("10054") || raw.contains("Connection reset") || raw.contains("Unable to download webpage")) {
+            return "The target platform temporarily rate-limited or reset the connection. Please retry shortly.";
+        }
+        if (raw.contains("Private video") || raw.contains("Sign in to confirm")) {
+            return "This video is private, age-restricted, or requires authentication.";
+        }
+        if (raw.contains("Unsupported URL")) {
+            return "This URL is not supported by the current extractor engine.";
+        }
+        String trimmed = raw.trim();
+        return trimmed.length() > 220 ? trimmed.substring(0, 220) + "..." : trimmed;
+    }
+
+    private boolean hasHeightNear(Set<Integer> heights, int target) {
+        for (int h : heights) {
+            if (Math.abs(h - target) <= target * 0.12) return true;
+        }
+        return false;
+    }
+
+    private long findClosestSize(Map<Integer, Long> map, int target) {
+        if (map.containsKey(target)) return map.get(target);
+        int bestKey = -1;
+        int minDiff = Integer.MAX_VALUE;
+        for (int k : map.keySet()) {
+            int diff = Math.abs(k - target);
+            if (diff < minDiff) {
+                minDiff = diff;
+                bestKey = k;
+            }
+        }
+        return bestKey != -1 && minDiff <= target * 0.25 ? map.get(bestKey) : 0L;
+    }
+
+    private String findClosestFps(Map<Integer, String> map, int target) {
+        if (map.containsKey(target)) return map.get(target);
+        for (int k : map.keySet()) {
+            if (Math.abs(k - target) <= target * 0.2) return map.get(k);
+        }
+        return "30fps";
+    }
+
+    private String findClosestCodec(Map<Integer, String> map, int target) {
+        if (map.containsKey(target)) return map.get(target);
+        for (int k : map.keySet()) {
+            if (Math.abs(k - target) <= target * 0.2) return map.get(k);
+        }
+        return "H.264";
+    }
+
+    private String simplifyCodec(String raw) {
+        if (raw == null || raw.isBlank() || "none".equalsIgnoreCase(raw)) return "Auto";
+        String r = raw.toLowerCase();
+        if (r.startsWith("avc1") || r.contains("h264")) return "H.264";
+        if (r.startsWith("av01")) return "AV1";
+        if (r.startsWith("vp9") || r.startsWith("vp09")) return "VP9";
+        if (r.startsWith("hev") || r.startsWith("hvc")) return "HEVC";
+        if (r.startsWith("mp4a")) return "AAC";
+        if (r.contains("opus")) return "Opus";
+        if (r.contains("mp3")) return "MP3";
+        return raw.length() > 10 ? raw.substring(0, 10) : raw;
+    }
+
+    public static void deleteDirectoryQuietly(Path dir) {
+        if (dir == null) return;
+        try (var walk = Files.walk(dir)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> {
+                try { Files.deleteIfExists(p); } catch (Exception ignored) {}
+            });
+        } catch (Exception ignored) {}
     }
 }

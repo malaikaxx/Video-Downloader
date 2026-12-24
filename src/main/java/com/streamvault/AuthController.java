@@ -1,11 +1,8 @@
 package com.streamvault;
 
-import com.streamvault.User;
-import com.streamvault.UserService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -59,10 +56,8 @@ public class AuthController {
                                @RequestParam("password") String password,
                                RedirectAttributes redirectAttributes) {
         try {
-            // Saves user credentials securely in the database
             userService.registerUser(username, email, birthdate, phoneNumber, password);
-
-            redirectAttributes.addFlashAttribute("successMsg", "Account created successfully! Please sign in with your credentials.");
+            redirectAttributes.addFlashAttribute("successMsg", "Workspace account created! Please sign in to launch StreamVault Studio.");
             return "redirect:/login";
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMsg", e.getMessage());
@@ -80,12 +75,18 @@ public class AuthController {
                                   @RequestParam("email") String email,
                                   @RequestParam("subject") String subject,
                                   @RequestParam("message") String message,
+                                  HttpSession session,
                                   RedirectAttributes redirectAttributes) {
         try {
-            userService.saveContactMessage(fullName, email, subject, message);
-            redirectAttributes.addFlashAttribute("successMsg", "Thank you! Your message has been sent successfully.");
+            User current = (User) session.getAttribute("loggedInUser");
+            ContactMessage saved = userService.saveContactMessage(
+                    fullName, email, subject, message,
+                    current != null ? current.getUsername() : null, "NORMAL"
+            );
+            redirectAttributes.addFlashAttribute("successMsg",
+                    "Ticket " + saved.getTicketRef() + " created! Our engineering support team has logged your request.");
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("errorMsg", "Could not send message. Please verify all fields.");
+            redirectAttributes.addFlashAttribute("errorMsg", "Could not submit ticket. Please verify all fields.");
         }
         return "redirect:/contact";
     }

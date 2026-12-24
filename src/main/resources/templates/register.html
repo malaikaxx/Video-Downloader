@@ -3,78 +3,90 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StreamVault — New User Registration</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Create Account — StreamVault Enterprise</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; }
+        body { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; background: #070b14; color: #f8fafc; }
+        .showcase {
+            padding: 52px; display: flex; flex-direction: column; justify-content: space-between;
+            background: radial-gradient(circle at 18% 20%, rgba(99,102,241,0.28), transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(6,182,212,0.20), transparent 45%),
+                        linear-gradient(155deg, #0b1120 0%, #0f172a 100%);
+            border-right: 1px solid rgba(148,163,184,0.12);
+        }
+        .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 20px; }
+        .brand-icon { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg,#6366f1,#06b6d4); display: grid; place-items: center; }
+        .showcase h1 { font-size: 38px; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 16px; }
+        .showcase h1 span { background: linear-gradient(90deg,#818cf8,#22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .showcase p { color: #94a3b8; font-size: 15px; line-height: 1.6; max-width: 490px; }
+        .auth-panel { display: grid; place-items: center; padding: 34px; }
+        .auth-card { width: 100%; max-width: 450px; background: #111827; border: 1px solid rgba(148,163,184,0.16); border-radius: 18px; padding: 32px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); }
+        .auth-card h2 { font-size: 23px; font-weight: 800; margin-bottom: 6px; }
+        .auth-card .sub { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+        .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .field { margin-bottom: 14px; }
+        .field label { display: block; font-size: 11.5px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+        .field input { width: 100%; padding: 11px 13px; border-radius: 10px; background: #0a101d; border: 1px solid rgba(148,163,184,0.2); color: #fff; font-size: 13.5px; outline: none; }
+        .field input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
+        .btn-submit { width: 100%; padding: 13px; border: none; border-radius: 10px; background: linear-gradient(135deg,#6366f1,#4f46e5); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 6px; }
+        .alert-err { padding: 12px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; background: rgba(244,63,94,0.14); border: 1px solid rgba(244,63,94,0.35); color: #fda4af; }
+        .links { margin-top: 18px; text-align: center; font-size: 13px; color: #94a3b8; }
+        .links a { color: #818cf8; text-decoration: none; font-weight: 600; }
+        @media(max-width: 900px) { body { grid-template-columns: 1fr; } .showcase { display: none; } .row2 { grid-template-columns: 1fr; } }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between font-sans">
-
-<header class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center">
-    <a href="/login" class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center">
-            <i class="fa-solid fa-cloud-arrow-down text-white text-xl"></i>
-        </div>
-        <span class="text-xl font-extrabold text-white">StreamVault</span>
-    </a>
-    <div class="space-x-4 text-sm">
-        <a href="/login" class="text-cyan-400 hover:underline">Sign In</a>
-        <a href="/contact" class="text-slate-300 hover:text-white">Contact Us</a>
+<body>
+<section class="showcase">
+    <div class="brand">
+        <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+        StreamVault Enterprise
     </div>
-</header>
+    <div>
+        <h1>Launch your personal <span>media command center.</span></h1>
+        <p>Create your account to unlock unlimited stream analysis, multi-threaded batch downloads, collections, CSV audit reports, and live analytics.</p>
+    </div>
+    <div style="font-size:12px;color:#64748b;">Protected with BCrypt password hashing &amp; SQL Server persistence.</div>
+</section>
 
-<main class="max-w-lg w-full mx-auto px-6 py-12 flex-grow flex items-center justify-center">
-    <div class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
-        <!-- Error Banner -->
-        <div th:if="${errorMsg}" class="mb-6 p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-sm flex items-center gap-2">
-            <i class="fa-solid fa-circle-exclamation"></i>
-            <span th:text="${errorMsg}"></span>
-        </div>
+<section class="auth-panel">
+    <div class="auth-card">
+        <h2>Create Account</h2>
+        <div class="sub">Provision your StreamVault Enterprise workspace in seconds.</div>
 
-        <h1 class="text-2xl font-bold text-white text-center mb-2">Create Account</h1>
-        <p class="text-slate-400 text-sm text-center mb-6">Enter your credentials to register in database</p>
+        <div th:if="${errorMsg}" class="alert-err" th:text="${errorMsg}"></div>
 
-        <form th:action="@{/auth/register}" method="post" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Username</label>
-                    <input type="text" name="username" required placeholder="Choose username"
-                           class="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-indigo-500">
+        <form action="/auth/register" method="post">
+            <div class="field">
+                <label>Username</label>
+                <input type="text" name="username" required minlength="3" placeholder="e.g., alex.mercer">
+            </div>
+            <div class="field">
+                <label>Email Address</label>
+                <input type="email" name="email" required placeholder="you@company.com">
+            </div>
+            <div class="row2">
+                <div class="field">
+                    <label>Birthdate</label>
+                    <input type="date" name="birthdate" required>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
-                    <input type="email" name="email" required placeholder="you@example.com"
-                           class="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-indigo-500">
+                <div class="field">
+                    <label>Phone Number</label>
+                    <input type="tel" name="phoneNumber" required placeholder="+92 300 0000000">
                 </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Birthdate</label>
-                    <input type="date" name="birthdate" required
-                           class="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-indigo-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Phone Number</label>
-                    <input type="tel" name="phoneNumber" required placeholder="+92 300 1234567"
-                           class="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-indigo-500">
-                </div>
+            <div class="field">
+                <label>Password</label>
+                <input type="password" name="password" required minlength="6" placeholder="Minimum 6 characters">
             </div>
-            <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Password</label>
-                <input type="password" name="password" required minlength="6" placeholder="Create a secure password"
-                       class="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-indigo-500">
-            </div>
-            <button type="submit" class="w-full py-3.5 mt-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 text-white font-bold shadow-lg transition">
-                Complete Registration
-            </button>
+            <button type="submit" class="btn-submit"><i class="fa-solid fa-user-plus"></i> Create Workspace Account</button>
         </form>
-        <p class="text-center text-sm text-slate-400 mt-6">
-            Already have an account? <a href="/login" class="text-cyan-400 hover:underline font-semibold">Sign In</a>
-        </p>
-    </div>
-</main>
 
-<footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
-    &copy; 2026 StreamVault Video Downloader
-</footer>
+        <div class="links">
+            Already have an account? <a href="/login">Sign in</a>
+        </div>
+    </div>
+</section>
 </body>
 </html>

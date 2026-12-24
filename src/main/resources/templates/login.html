@@ -3,56 +3,102 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StreamVault — Sign In</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Sign In — StreamVault Enterprise</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; }
+        body { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 0.9fr; background: #070b14; color: #f8fafc; }
+        .showcase {
+            position: relative; padding: 52px; display: flex; flex-direction: column; justify-content: space-between;
+            background: radial-gradient(circle at 18% 20%, rgba(99,102,241,0.28), transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(6,182,212,0.22), transparent 45%),
+                        linear-gradient(155deg, #0b1120 0%, #0f172a 100%);
+            border-right: 1px solid rgba(148,163,184,0.12);
+        }
+        .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 20px; }
+        .brand-icon { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg,#6366f1,#06b6d4); display: grid; place-items: center; }
+        .showcase h1 { font-size: 40px; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 16px; }
+        .showcase h1 span { background: linear-gradient(90deg,#818cf8,#22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .showcase p { color: #94a3b8; font-size: 15px; line-height: 1.6; max-width: 520px; }
+        .feat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 28px; max-width: 540px; }
+        .feat { padding: 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(148,163,184,0.14); font-size: 13px; color: #cbd5e1; display: flex; gap: 10px; align-items: flex-start; }
+        .feat i { color: #22d3ee; margin-top: 2px; }
+        .auth-panel { display: grid; place-items: center; padding: 40px; }
+        .auth-card { width: 100%; max-width: 410px; background: #111827; border: 1px solid rgba(148,163,184,0.16); border-radius: 18px; padding: 34px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); }
+        .auth-card h2 { font-size: 24px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.02em; }
+        .auth-card .sub { font-size: 13.5px; color: #94a3b8; margin-bottom: 24px; }
+        .field { margin-bottom: 16px; }
+        .field label { display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 7px; }
+        .input-wrap { position: relative; }
+        .input-wrap i.left { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #64748b; }
+        .input-wrap input { width: 100%; padding: 12px 40px 12px 40px; border-radius: 10px; background: #0a101d; border: 1px solid rgba(148,163,184,0.2); color: #fff; font-size: 14px; outline: none; transition: 0.16s; }
+        .input-wrap input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
+        .toggle-pwd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #64748b; cursor: pointer; }
+        .btn-submit { width: 100%; padding: 13px; border: none; border-radius: 10px; background: linear-gradient(135deg,#6366f1,#4f46e5); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 10px 24px rgba(99,102,241,0.35); margin-top: 6px; }
+        .btn-submit:hover { filter: brightness(1.08); }
+        .alert { padding: 12px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+        .alert-err { background: rgba(244,63,94,0.14); border: 1px solid rgba(244,63,94,0.35); color: #fda4af; }
+        .alert-ok { background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); color: #6ee7b7; }
+        .links { margin-top: 20px; text-align: center; font-size: 13px; color: #94a3b8; display: flex; flex-direction: column; gap: 8px; }
+        .links a { color: #818cf8; text-decoration: none; font-weight: 600; }
+        .links a:hover { color: #22d3ee; }
+        @media(max-width: 900px) { body { grid-template-columns: 1fr; } .showcase { display: none; } }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between font-sans">
-
-<header class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center">
-    <a href="/login" class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center">
-            <i class="fa-solid fa-cloud-arrow-down text-white text-xl"></i>
+<body>
+<section class="showcase">
+    <div class="brand">
+        <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+        StreamVault Enterprise
+    </div>
+    <div>
+        <h1>Media acquisition, <span>engineered for scale.</span></h1>
+        <p>Unified video studio, multi-threaded batch queue, playlist inspection, SQL Server audit history, and live analytics — built inside a sleek enterprise workspace.</p>
+        <div class="feat-grid">
+            <div class="feat"><i class="fa-solid fa-layer-group"></i><span>Concurrent 4-worker batch queue with live progress &amp; ETA</span></div>
+            <div class="feat"><i class="fa-solid fa-list-check"></i><span>Playlist inspector &amp; one-click bulk selection</span></div>
+            <div class="feat"><i class="fa-solid fa-chart-line"></i><span>Real-time analytics charts &amp; CSV audit export</span></div>
+            <div class="feat"><i class="fa-solid fa-shield-halved"></i><span>BCrypt hashed authentication &amp; SQL Server persistence</span></div>
         </div>
-        <span class="text-xl font-extrabold text-white">StreamVault</span>
-    </a>
-    <div class="space-x-4 text-sm">
-        <a href="/register" class="text-cyan-400 hover:underline">Register</a>
-        <a href="/contact" class="text-slate-300 hover:text-white">Contact Us</a>
     </div>
-</header>
+    <div style="font-size:12px;color:#64748b;">StreamVault Media Operations Portal • v2.0 Enterprise Edition</div>
+</section>
 
-<main class="max-w-md w-full mx-auto px-6 py-12 flex-grow flex items-center justify-center">
-    <div class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
-        <div th:if="${errorMsg}" class="mb-6 p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-sm" th:text="${errorMsg}"></div>
-        <div th:if="${successMsg}" class="mb-6 p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-sm" th:text="${successMsg}"></div>
+<section class="auth-panel">
+    <div class="auth-card">
+        <h2>Welcome back</h2>
+        <div class="sub">Sign in to access your StreamVault workspace.</div>
 
-        <h1 class="text-2xl font-bold text-white text-center mb-2">Welcome Back</h1>
-        <p class="text-slate-400 text-sm text-center mb-6">Sign in with your username or email</p>
+        <div th:if="${errorMsg}" class="alert alert-err" th:text="${errorMsg}"></div>
+        <div th:if="${successMsg}" class="alert alert-ok" th:text="${successMsg}"></div>
 
-        <form th:action="@{/auth/login}" method="post" class="space-y-5">
-            <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Username or Email</label>
-                <input type="text" name="loginId" required placeholder="Enter username or email"
-                       class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-indigo-500">
+        <form action="/auth/login" method="post">
+            <div class="field">
+                <label>Username or Email</label>
+                <div class="input-wrap">
+                    <i class="fa-regular fa-user left"></i>
+                    <input type="text" name="loginId" required placeholder="you@company.com or username">
+                </div>
             </div>
-            <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Password</label>
-                <input type="password" name="password" required placeholder="Enter password"
-                       class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-indigo-500">
+            <div class="field">
+                <label>Password</label>
+                <div class="input-wrap">
+                    <i class="fa-solid fa-lock left"></i>
+                    <input id="loginPwd" type="password" name="password" required placeholder="Enter your password">
+                    <button type="button" class="toggle-pwd" onclick="const p=document.getElementById('loginPwd');p.type=p.type==='password'?'text':'password';">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
             </div>
-            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-bold shadow-lg">
-                Sign In
-            </button>
+            <button type="submit" class="btn-submit"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Workspace</button>
         </form>
-        <p class="text-center text-sm text-slate-400 mt-6">
-            Don't have an account? <a href="/register" class="text-cyan-400 hover:underline font-semibold">Register here</a>
-        </p>
-    </div>
-</main>
 
-<footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
-    &copy; 2026 StreamVault Video Downloader
-</footer>
+        <div class="links">
+            <div>New to StreamVault? <a href="/register">Create an account</a></div>
+            <div><a href="/contact" style="color:#94a3b8;font-weight:500;">Need help? Contact Enterprise Support</a></div>
+        </div>
+    </div>
+</section>
 </body>
 </html>
