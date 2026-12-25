@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: streamvault-video-downloader
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/system/status
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: YTDLP_PATH
+        value: yt-dlp
+      - key: DATA_DIR
+        value: /app/data

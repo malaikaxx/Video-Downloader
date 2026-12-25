@@ -1,0 +1,8 @@
+.git
+.idea
+.vscode
+target
+yt-dlp.exe
+HELP.md
+*.log
+*.iml

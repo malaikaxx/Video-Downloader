@@ -24,3 +24,19 @@ A full-stack **Spring Boot 3.3.5 + Java 21 + Microsoft SQL Server** enterprise v
 2. Open `C:\Users\ADMIN\Desktop\streamvault-video-downloader` in **IntelliJ IDEA** (or run `.\mvnw.cmd spring-boot:run`).
 3. Navigate to `http://localhost:8080`.
 4. Optional: Install **FFmpeg** and add it to your Windows `PATH` to unlock 4K/1440p video+audio merging, MP3/WAV audio transcoding, clip-range trimming, and ID3/MP4 metadata embedding.
+
+## Public Cloud Deployment (24/7 Public Website)
+This project includes a `Dockerfile`, `application-prod.properties`, and `render.yaml` so you can deploy it publicly on **Render**, **Railway**, or any Docker host with `yt-dlp` and `FFmpeg` pre-installed.
+
+### Deploy on Render (Free Public Link)
+1. Push the latest changes to GitHub (`origin`: `malaikaxx/Video-Downloader`).
+2. Sign in to the **Render Dashboard** with GitHub.
+3. Click **New + → Blueprint** (or **Web Service**), select the `malaikaxx/Video-Downloader` repository, and deploy. Render automatically detects `render.yaml` and builds using the `Dockerfile`.
+4. Once live, Render gives you a permanent public HTTPS URL.
+
+> **Note on Persistence:** By default, the `prod` profile uses an embedded **H2** file database (`DATA_DIR=/app/data`) so deployment requires zero external database setup. On Render's free tier, the filesystem resets on redeploy/restart. To persist user accounts, history, and saved media permanently across redeploys, create a free **PostgreSQL** database (e.g., on Render, Neon, or Supabase) and set these environment variables in your host dashboard:
+> - `DB_URL=jdbc:postgresql://<host>:<port>/<db>`
+> - `DB_USERNAME=<user>`
+> - `DB_PASSWORD=<password>`
+> - `DB_DRIVER=org.postgresql.Driver`
+> - `JPA_DIALECT=org.hibernate.dialect.PostgreSQLDialect`

@@ -45,10 +45,24 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
-        <!-- Microsoft SQL Server Driver -->
+        <!-- Microsoft SQL Server Driver (local development) -->
         <dependency>
             <groupId>com.microsoft.sqlserver</groupId>
             <artifactId>mssql-jdbc</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- PostgreSQL Driver (cloud managed DB option) -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- H2 Embedded Database (zero-config cloud deployment default) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
             <scope>runtime</scope>
         </dependency>
 
