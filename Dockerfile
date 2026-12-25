@@ -8,14 +8,15 @@ RUN mvn -B dependency:go-offline
 COPY src ./src
 RUN mvn -B clean package -DskipTests
 
-# ---------- Stage 2: Runtime with Java 21 + yt-dlp + FFmpeg ----------
-FROM eclipse-temurin:21-jre-jammy
+# ---------- Stage 2: Runtime with Java 21 + standalone yt-dlp + FFmpeg ----------
+FROM eclipse-temurin:21-jre-noble
 WORKDIR /app
 
-# Install Python 3 (required by yt-dlp), FFmpeg (merging/transcoding), and curl
+# Install Python 3.12, FFmpeg (merging/transcoding), and curl
+# Use standalone yt-dlp_linux binary (bundles Python 3.11+ so it never fails on older system Python)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends python3 ffmpeg curl ca-certificates && \
-    curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp && \
+    curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp && \
     chmod a+rx /usr/local/bin/yt-dlp && \
     rm -rf /var/lib/apt/lists/*
 
