@@ -427,11 +427,139 @@ public class VideoDownloadService {
             throw new RuntimeException(buildFriendlyError(errorBuf.toString()));
         }
 
+        Path downloadedFile;
         try (var stream = Files.list(tempDir)) {
-            return stream.filter(Files::isRegularFile)
+            downloadedFile = stream.filter(Files::isRegularFile)
                     .filter(p -> !p.getFileName().toString().endsWith(".part"))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Downloaded file not found in temporary storage."));
+        }
+
+        if (ffmpegAvailable && isMp4Format(formatId, downloadedFile)) {
+            downloadedFile = ensureMobileCompatibleMp4(downloadedFile, progressLineConsumer);
+        }
+
+        return downloadedFile;
+    }
+
+    private boolean isMp4Format(String formatId, Path file) {
+        String name = file.getFileName().toString().toLowerCase();
+        if (name.endsWith(".mp4") || name.endsWith(".m4v")) {
+            return true;
+        }
+        return formatId != null && formatId.toLowerCase().endsWith("_mp4");
+    }
+
+    /**
+     * Ensures downloaded MP4 files use iOS/Android-compatible codecs (H.264 + AAC)
+     * and place the moov atom at the start (+faststart) so mobile browsers and Photos
+     * can generate thumbnails and play the video immediately.
+     */
+    private Path ensureMobileCompatibleMp4(Path inputFile, Consumer<String> progressLineConsumer) {
+        try {
+            String videoCodec = probeStreamCodec(inputFile, "v:0");
+            String audioCodec = probeStreamCodec(inputFile, "a:0");
+
+            boolean videoCompatible = videoCodec.isEmpty()
+                    || "h264".equalsIgnoreCase(videoCodec)
+                    || "hevc".equalsIgnoreCase(videoCodec);
+            boolean audioCompatible = audioCodec.isEmpty()
+                    || "aac".equalsIgnoreCase(audioCodec)
+                    || "mp3".equalsIgnoreCase(audioCodec);
+
+            boolean isMp4Ext = inputFile.getFileName().toString().toLowerCase().endsWith(".mp4");
+            if (videoCompatible && audioCompatible && isMp4Ext) {
+                // Already compatible codecs — fast stream-copy remux to guarantee +faststart
+                Path remuxed = inputFile.getParent().resolve(
+                        inputFile.getFileName().toString().replaceFirst("\\.[^.]+$", "_fast.mp4"));
+                List<String> remuxCmd = List.of(
+                        "ffmpeg", "-y", "-i", inputFile.toString(),
+                        "-c", "copy", "-movflags", "+faststart",
+                        remuxed.toString()
+                );
+                if (runSilentCommand(remuxCmd) && Files.exists(remuxed) && Files.size(remuxed) > 0) {
+                    Files.deleteIfExists(inputFile);
+                    Path finalPath = inputFile.getParent().resolve(inputFile.getFileName().toString());
+                    Files.move(remuxed, finalPath);
+                    return finalPath;
+                }
+                Files.deleteIfExists(remuxed);
+                return inputFile;
+            }
+
+            // Transcode incompatible codecs (e.g. VP9/AV1/Opus from Instagram/YouTube) to H.264 + AAC
+            if (progressLineConsumer != null) {
+                progressLineConsumer.accept("[StreamVault] Optimizing video for mobile playback (H.264/AAC)...");
+            }
+            String baseName = inputFile.getFileName().toString().replaceFirst("\\.[^.]+$", "");
+            Path transcoded = inputFile.getParent().resolve(baseName + "_compat.mp4");
+            List<String> transcodeCmd = new ArrayList<>();
+            transcodeCmd.addAll(List.of("ffmpeg", "-y", "-i", inputFile.toString()));
+            if (!videoCompatible) {
+                transcodeCmd.addAll(List.of(
+                        "-c:v", "libx264",
+                        "-preset", "veryfast",
+                        "-crf", "23",
+                        "-pix_fmt", "yuv420p",
+                        "-threads", "1"
+                ));
+            } else {
+                transcodeCmd.addAll(List.of("-c:v", "copy"));
+            }
+            if (!audioCompatible) {
+                transcodeCmd.addAll(List.of("-c:a", "aac", "-b:a", "128k"));
+            } else {
+                transcodeCmd.addAll(List.of("-c:a", "copy"));
+            }
+            transcodeCmd.addAll(List.of("-movflags", "+faststart", transcoded.toString()));
+
+            if (runSilentCommand(transcodeCmd) && Files.exists(transcoded) && Files.size(transcoded) > 0) {
+                Files.deleteIfExists(inputFile);
+                Path finalPath = inputFile.getParent().resolve(baseName + ".mp4");
+                Files.move(transcoded, finalPath);
+                return finalPath;
+            }
+            Files.deleteIfExists(transcoded);
+        } catch (Exception ignored) {
+            // Fall back safely to the original downloaded file
+        }
+        return inputFile;
+    }
+
+    private String probeStreamCodec(Path file, String streamSelector) {
+        try {
+            Process p = new ProcessBuilder(
+                    "ffprobe", "-v", "error",
+                    "-select_streams", streamSelector,
+                    "-show_entries", "stream=codec_name",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    file.toString()
+            ).redirectErrorStream(true).start();
+            StringBuilder out = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    if (!line.isBlank() && out.isEmpty()) {
+                        out.append(line.trim());
+                    }
+                }
+            }
+            p.waitFor();
+            return out.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private boolean runSilentCommand(List<String> command) {
+        try {
+            Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                while (br.readLine() != null) { /* drain */ }
+            }
+            return p.waitFor() == 0;
+        } catch (Exception e) {
+            return false;
         }
     }
 

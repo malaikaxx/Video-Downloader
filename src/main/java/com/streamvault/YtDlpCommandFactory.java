@@ -72,68 +72,76 @@ public class YtDlpCommandFactory {
 
         switch (fmt) {
             case "best_mp4":
+                command.add("-S");
+                command.add("vcodec:h264,res,acodec:m4a");
                 command.add("-f");
                 command.add(hasFfmpeg
-                        ? "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best"
-                        : "best[ext=mp4]/best[height<=1080]/best");
+                        ? "bestvideo[vcodec^=avc1]+bestaudio[acodec^=mp4a]/bestvideo[ext=mp4][vcodec^=avc]+bestaudio[ext=m4a]/best[ext=mp4][vcodec^=avc]/bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best"
+                        : "best[ext=mp4][vcodec^=avc]/best[ext=mp4]/best[height<=1080]/best");
                 if (hasFfmpeg) {
-                    command.add("--merge-output-format");
-                    command.add("mp4");
+                    addMp4MergeArgs(command);
                 }
                 break;
             case "2160p_mp4":
+                command.add("-S");
+                command.add("vcodec:h264,res,acodec:m4a");
                 command.add("-f");
                 command.add(hasFfmpeg
-                        ? "bestvideo[height<=2160][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=2160]+bestaudio/best[height<=2160]/best"
-                        : "best[height<=2160][ext=mp4]/best[height<=2160]/best");
+                        ? "bestvideo[height<=2160][vcodec^=avc1]+bestaudio[acodec^=mp4a]/bestvideo[height<=2160][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=2160]+bestaudio/best[height<=2160]/best"
+                        : "best[height<=2160][ext=mp4][vcodec^=avc]/best[height<=2160][ext=mp4]/best[height<=2160]/best");
                 if (hasFfmpeg) {
-                    command.add("--merge-output-format");
-                    command.add("mp4");
+                    addMp4MergeArgs(command);
                 }
                 break;
             case "1440p_mp4":
+                command.add("-S");
+                command.add("vcodec:h264,res,acodec:m4a");
                 command.add("-f");
                 command.add(hasFfmpeg
-                        ? "bestvideo[height<=1440][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1440]+bestaudio/best[height<=1440]/best"
-                        : "best[height<=1440][ext=mp4]/best[height<=1440]/best");
+                        ? "bestvideo[height<=1440][vcodec^=avc1]+bestaudio[acodec^=mp4a]/bestvideo[height<=1440][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1440]+bestaudio/best[height<=1440]/best"
+                        : "best[height<=1440][ext=mp4][vcodec^=avc]/best[height<=1440][ext=mp4]/best[height<=1440]/best");
                 if (hasFfmpeg) {
-                    command.add("--merge-output-format");
-                    command.add("mp4");
+                    addMp4MergeArgs(command);
                 }
                 break;
             case "1080p_mp4":
+                command.add("-S");
+                command.add("vcodec:h264,res,acodec:m4a");
                 command.add("-f");
                 command.add(hasFfmpeg
-                        ? "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best"
-                        : "best[height<=1080][ext=mp4]/best[height<=1080]/best");
+                        ? "bestvideo[height<=1080][vcodec^=avc1]+bestaudio[acodec^=mp4a]/bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best"
+                        : "best[height<=1080][ext=mp4][vcodec^=avc]/best[height<=1080][ext=mp4]/best[height<=1080]/best");
                 if (hasFfmpeg) {
-                    command.add("--merge-output-format");
-                    command.add("mp4");
+                    addMp4MergeArgs(command);
                 }
                 break;
             case "720p_mp4":
+                command.add("-S");
+                command.add("vcodec:h264,res,acodec:m4a");
                 command.add("-f");
                 command.add(hasFfmpeg
-                        ? "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best[height<=720]/best"
-                        : "best[height<=720][ext=mp4]/best[height<=720]/best");
+                        ? "bestvideo[height<=720][vcodec^=avc1]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4][vcodec^=avc]/bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best[height<=720]/best"
+                        : "best[height<=720][ext=mp4][vcodec^=avc]/best[height<=720][ext=mp4]/best[height<=720]/best");
                 if (hasFfmpeg) {
-                    command.add("--merge-output-format");
-                    command.add("mp4");
+                    addMp4MergeArgs(command);
                 }
                 break;
             case "480p_mp4":
+                command.add("-S");
+                command.add("vcodec:h264,res,acodec:m4a");
                 command.add("-f");
                 command.add(hasFfmpeg
-                        ? "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480][ext=mp4]/best[height<=480]/best"
-                        : "best[height<=480][ext=mp4]/best[height<=480]/best");
+                        ? "bestvideo[height<=480][vcodec^=avc1]+bestaudio[acodec^=mp4a]/best[height<=480][ext=mp4][vcodec^=avc]/bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480][ext=mp4]/best[height<=480]/best"
+                        : "best[height<=480][ext=mp4][vcodec^=avc]/best[height<=480][ext=mp4]/best[height<=480]/best");
                 if (hasFfmpeg) {
-                    command.add("--merge-output-format");
-                    command.add("mp4");
+                    addMp4MergeArgs(command);
                 }
                 break;
             case "360p_mp4":
+                command.add("-S");
+                command.add("vcodec:h264,res,acodec:m4a");
                 command.add("-f");
-                command.add("best[height<=360][ext=mp4]/best[height<=360]/worst[ext=mp4]/best");
+                command.add("best[height<=360][ext=mp4][vcodec^=avc]/best[height<=360][ext=mp4]/best[height<=360]/worst[ext=mp4]/best");
                 break;
             case "best_audio":
                 command.add("-f");
@@ -194,5 +202,12 @@ public class YtDlpCommandFactory {
         command.add(outputTemplate);
         command.add(videoUrl);
         return command;
+    }
+
+    private static void addMp4MergeArgs(List<String> command) {
+        command.add("--merge-output-format");
+        command.add("mp4");
+        command.add("--postprocessor-args");
+        command.add("Merger+ffmpeg_o:-movflags +faststart");
     }
 }

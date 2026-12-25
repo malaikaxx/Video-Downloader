@@ -163,8 +163,10 @@ public class VideoController {
         String safeName = sanitizeFilename("StreamVault_" + filename);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentDisposition(ContentDisposition.attachment().filename(safeName).build());
-        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentType(resolveMediaType(safeName));
         headers.setContentLength(fileLength);
+        headers.set("Accept-Ranges", "bytes");
+        headers.set("X-Content-Type-Options", "nosniff");
 
         return new ResponseEntity<>(resource, headers, HttpStatus.OK);
     }
@@ -305,8 +307,10 @@ public class VideoController {
         InputStreamResource resource = new InputStreamResource(new FileInputStream(path.toFile()));
         HttpHeaders headers = new HttpHeaders();
         headers.setContentDisposition(ContentDisposition.attachment().filename(safeName).build());
-        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentType(resolveMediaType(safeName));
         headers.setContentLength(size);
+        headers.set("Accept-Ranges", "bytes");
+        headers.set("X-Content-Type-Options", "nosniff");
         return new ResponseEntity<>(resource, headers, HttpStatus.OK);
     }
 
@@ -597,6 +601,22 @@ public class VideoController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+
+    private MediaType resolveMediaType(String filename) {
+        String lower = filename == null ? "" : filename.toLowerCase();
+        if (lower.endsWith(".mp4")) return MediaType.parseMediaType("video/mp4");
+        if (lower.endsWith(".m4v")) return MediaType.parseMediaType("video/x-m4v");
+        if (lower.endsWith(".mov")) return MediaType.parseMediaType("video/quicktime");
+        if (lower.endsWith(".webm")) return MediaType.parseMediaType("video/webm");
+        if (lower.endsWith(".mkv")) return MediaType.parseMediaType("video/x-matroska");
+        if (lower.endsWith(".m4a")) return MediaType.parseMediaType("audio/mp4");
+        if (lower.endsWith(".mp3")) return MediaType.parseMediaType("audio/mpeg");
+        if (lower.endsWith(".wav")) return MediaType.parseMediaType("audio/wav");
+        if (lower.endsWith(".ogg")) return MediaType.parseMediaType("audio/ogg");
+        if (lower.endsWith(".vtt")) return MediaType.parseMediaType("text/vtt; charset=UTF-8");
+        if (lower.endsWith(".srt") || lower.endsWith(".txt")) return MediaType.parseMediaType("text/plain; charset=UTF-8");
+        return MediaType.APPLICATION_OCTET_STREAM;
     }
 
     private String sanitizeFilename(String input) {
