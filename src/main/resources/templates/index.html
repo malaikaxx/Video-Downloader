@@ -115,6 +115,22 @@
                     <kbd>Ctrl+K</kbd>
                 </button>
 
+                <div class="lang-dropdown">
+                    <button type="button" id="langTrigger" class="lang-btn" onclick="toggleLangMenu(event)" aria-label="Select language">
+                        <span id="langFlag">🇺🇸</span>
+                        <span id="langCode">EN</span>
+                        <i class="fa-solid fa-chevron-down" style="font-size:10px;opacity:0.7;"></i>
+                    </button>
+                    <div id="langMenu" class="lang-menu hidden">
+                        <button type="button" onclick="setLanguage('en')">🇺🇸 English (EN)</button>
+                        <button type="button" onclick="setLanguage('ur')">🇵🇰 اردو (UR)</button>
+                        <button type="button" onclick="setLanguage('ar')">🇸🇦 العربية (AR)</button>
+                        <button type="button" onclick="setLanguage('es')">🇪🇸 Español (ES)</button>
+                        <button type="button" onclick="setLanguage('fr')">🇫🇷 Français (FR)</button>
+                        <button type="button" onclick="setLanguage('hi')">🇮🇳 हिन्दी (HI)</button>
+                    </div>
+                </div>
+
                 <button class="icon-btn" onclick="switchView('batch')" title="Live Download Queue">
                     <i class="fa-solid fa-download"></i>
                     <span id="topbarJobsBadge" class="dot-badge hidden">0</span>
@@ -139,13 +155,35 @@
 
             <!-- VIEW 1: MEDIA STUDIO -->
             <section id="view-studio" class="view-panel">
-                <div class="studio-hero">
+                <div class="studio-hero" id="studioHero">
+                    <!-- Segmented Mode Switcher (GetinDevice-inspired) -->
+                    <div class="mode-switcher-wrap">
+                        <div class="mode-switcher" role="tablist" aria-label="Media type">
+                            <button type="button" class="mode-btn active" data-mode="video" onclick="setMediaMode('video')" title="Video Downloader">
+                                <i class="fa-regular fa-circle-play"></i>
+                                <span>Video</span>
+                            </button>
+                            <button type="button" class="mode-btn" data-mode="story" onclick="setMediaMode('story')" title="Stories &amp; Reels">
+                                <i class="fa-solid fa-circle-notch"></i>
+                                <span>Stories</span>
+                            </button>
+                            <button type="button" class="mode-btn" data-mode="photo" onclick="setMediaMode('photo')" title="Photos &amp; Slideshows">
+                                <i class="fa-regular fa-image"></i>
+                                <span>Photos</span>
+                            </button>
+                            <button type="button" class="mode-btn" data-mode="audio" onclick="setMediaMode('audio')" title="Audio / MP3">
+                                <i class="fa-solid fa-wave-square"></i>
+                                <span>Audio</span>
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="studio-hero-top">
                         <div>
-                            <h2>Universal <span>Media Acquisition</span> Studio</h2>
-                            <p>Paste any public video URL from YouTube, TikTok, Instagram, X, Vimeo, Tumblr, Reddit, or 1,000+ supported platforms to inspect real streams, clip segments, extract audio, or download in HD.</p>
+                            <h2 id="heroTitle">Universal <span>Media Acquisition</span> Studio</h2>
+                            <p id="heroSubtitle">Paste any public video URL from YouTube, TikTok, Instagram, X, Vimeo, Tumblr, Reddit, or 1,000+ supported platforms to inspect real streams, clip segments, extract audio, or download in HD.</p>
                         </div>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <div class="hero-status-pills">
                             <span class="status-pill online"><i class="fa-solid fa-shield-halved"></i> Multi-Threaded</span>
                             <span th:if="${ffmpegAvailable}" class="status-pill online"><i class="fa-solid fa-film"></i> FFmpeg Ready</span>
                             <span th:unless="${ffmpegAvailable}" class="status-pill warning"><i class="fa-solid fa-circle-info"></i> Direct Mode</span>
@@ -154,36 +192,53 @@
 
                     <div class="analyzer-bar">
                         <div class="url-input-wrap">
-                            <i class="fa-solid fa-link prefix-icon"></i>
-                            <input id="studioUrlInput" type="url" placeholder="Paste any public video link (YouTube, TikTok, Instagram, Tumblr, Vimeo…)">
+                            <div class="url-field-row">
+                                <i class="fa-solid fa-link prefix-icon"></i>
+                                <input id="studioUrlInput" type="url" placeholder="Paste any public video link (YouTube, TikTok, Instagram, Tumblr, Vimeo…)">
+                            </div>
                             <div class="url-inline-actions">
                                 <span id="detectedPlatformBadge" class="platform-chip hidden"></span>
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="pasteToInput('studioUrlInput')" title="Paste from clipboard">
-                                    <i class="fa-regular fa-paste"></i> Paste
+                                    <i class="fa-regular fa-paste"></i> <span id="pasteBtnLabel">Paste</span>
                                 </button>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="clearStudioInput()" title="Clear">
+                                <button type="button" class="btn btn-secondary btn-sm btn-icon-clear" onclick="clearStudioInput()" title="Clear">
                                     <i class="fa-solid fa-xmark"></i>
                                 </button>
                             </div>
                         </div>
                         <button id="btnAnalyze" type="button" class="btn btn-primary btn-lg" onclick="analyzeVideo()">
-                            <i class="fa-solid fa-bolt"></i> Analyze Stream
+                            <i class="fa-solid fa-bolt"></i> <span id="analyzeBtnLabel">Analyze Stream</span>
                         </button>
                     </div>
 
                     <div class="quick-hints">
-                        <span>Supports:</span>
+                        <span id="supportsLabel">Supports:</span>
                         <span class="hint-pill"><i class="fa-brands fa-youtube text-danger"></i> 4K / HD Video</span>
+                        <span class="hint-pill"><i class="fa-regular fa-image" style="color:#ec4899;"></i> Photos &amp; Slideshows</span>
                         <span class="hint-pill"><i class="fa-solid fa-music text-success"></i> MP3 / M4A Audio</span>
                         <span class="hint-pill"><i class="fa-solid fa-closed-captioning text-accent"></i> Subtitles</span>
-                        <span class="hint-pill"><i class="fa-regular fa-image text-warning"></i> HD Thumbnails</span>
                     </div>
 
                     <div id="studioError" class="alert-box error hidden"></div>
                     <div id="studioSpinner" class="spinner-box hidden">
                         <i class="fa-solid fa-circle-notch fa-spin"></i>
-                        Extracting live metadata, resolutions, codecs, and subtitle tracks via yt-dlp…
+                        <span id="spinnerLabel">Extracting live metadata, resolutions, codecs, and media tracks…</span>
                     </div>
+                </div>
+
+                <!-- PHOTO GALLERY RESULT CARD -->
+                <div id="photoResult" class="card hidden" style="margin-bottom:22px;">
+                    <div class="photo-result-header">
+                        <div>
+                            <span id="photoPlatformBadge" class="platform-chip">PHOTOS</span>
+                            <h3 id="photoResultTitle" style="font-size:18px;font-weight:800;margin-top:6px;">Extracted Photos</h3>
+                            <p id="photoResultMeta" class="text-muted" style="font-size:12.5px;margin-top:2px;"></p>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="downloadAllPhotos()">
+                            <i class="fa-solid fa-download"></i> Save All Photos
+                        </button>
+                    </div>
+                    <div id="photoGalleryGrid" class="photo-gallery-grid"></div>
                 </div>
 
                 <!-- RESULT STUDIO CARD -->

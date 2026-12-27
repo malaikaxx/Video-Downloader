@@ -201,6 +201,77 @@ public class VideoController {
     }
 
     // =========================================================================
+    // 2B. PHOTO / SLIDESHOW EXTRACTION & PROXY DOWNLOAD
+    // =========================================================================
+
+    @PostMapping("/api/media/photos")
+    @ResponseBody
+    public ResponseEntity<?> extractPhotos(@RequestBody Map<String, String> payload, HttpSession session) {
+        if (getSessionUser(session) == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Please sign in to extract photos."));
+        }
+        String url = payload.get("url");
+        if (url == null || url.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Please paste a valid post or image URL."));
+        }
+        try {
+            Map<String, Object> result = videoDownloadService.extractPhotosFromUrl(url.trim());
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/api/video/photo-download")
+    public ResponseEntity<byte[]> downloadPhoto(@RequestParam("url") String photoUrl,
+                                                @RequestParam(value = "title", required = false) String title,
+                                                @RequestParam(value = "index", required = false, defaultValue = "1") int index,
+                                                HttpSession session) {
+        if (getSessionUser(session) == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        try {
+            String trimmed = photoUrl != null ? photoUrl.trim() : "";
+            if (!(trimmed.startsWith("http://") || trimmed.startsWith("https://"))) {
+                return ResponseEntity.badRequest().build();
+            }
+            HttpClient client = HttpClient.newBuilder()
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .connectTimeout(Duration.ofSeconds(15))
+                    .build();
+            HttpRequest req = HttpRequest.newBuilder(URI.create(trimmed))
+                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+                    .header("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+                    .timeout(Duration.ofSeconds(25))
+                    .GET()
+                    .build();
+            HttpResponse<InputStream> res = client.send(req, HttpResponse.BodyHandlers.ofInputStream());
+            if (res.statusCode() < 200 || res.statusCode() >= 400) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
+            }
+            byte[] bytes = res.body().readAllBytes();
+            String ct = res.headers().firstValue("content-type").orElse("image/jpeg").toLowerCase();
+            String ext = ".jpg";
+            MediaType mediaType = MediaType.IMAGE_JPEG;
+            if (ct.contains("png")) { ext = ".png"; mediaType = MediaType.IMAGE_PNG; }
+            else if (ct.contains("webp")) { ext = ".webp"; mediaType = MediaType.parseMediaType("image/webp"); }
+            else if (ct.contains("gif")) { ext = ".gif"; mediaType = MediaType.IMAGE_GIF; }
+
+            String base = (title != null && !title.isBlank()) ? title : "StreamVault_Photo";
+            String safeName = sanitizeFilename(base + "_" + index + ext);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentDisposition(ContentDisposition.attachment().filename(safeName).build());
+            headers.setContentType(mediaType);
+            headers.set("X-Content-Type-Options", "nosniff");
+            return new ResponseEntity<>(bytes, headers, HttpStatus.OK);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    // =========================================================================
     // 3. LIVE CONCURRENT JOB QUEUE & BATCH DOWNLOADER
     // =========================================================================
 

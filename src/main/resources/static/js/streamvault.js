@@ -213,7 +213,202 @@ function clearStudioInput() {
     updatePlatformBadge('');
     document.getElementById('studioError').classList.add('hidden');
     document.getElementById('studioResult').classList.add('hidden');
+    const photoRes = document.getElementById('photoResult');
+    if (photoRes) photoRes.classList.add('hidden');
 }
+
+// ============================================================================
+// MEDIA MODE SWITCHER (Video / Stories / Photos / Audio) & PHOTO EXTRACTOR
+// ============================================================================
+
+SV.mediaMode = 'video';
+SV.currentPhotos = null;
+SV.currentLang = localStorage.getItem('sv_lang') || 'en';
+
+const I18N = {
+    en: {
+        flag: '🇺🇸', code: 'EN', paste: 'Paste', supports: 'Supports:',
+        videoTitle: 'Universal <span>Media Acquisition</span> Studio',
+        videoSub: 'Paste any public video URL from YouTube, TikTok, Instagram, X, Vimeo, Tumblr, Reddit, or 1,000+ supported platforms.',
+        videoPh: 'Paste any public video link (YouTube, TikTok, Instagram, Vimeo…)',
+        videoBtn: 'Analyze Stream',
+        storyTitle: 'Stories &amp; <span>Reels</span> Downloader',
+        storySub: 'Download public stories, shorts, and reels from Instagram, TikTok, Facebook, and YouTube in original HD quality.',
+        storyPh: 'Paste a public Story, Reel, or Short URL…',
+        storyBtn: 'Fetch Story / Reel',
+        photoTitle: 'Photo &amp; <span>Slideshow</span> Downloader',
+        photoSub: 'Download high-resolution photos and TikTok / Instagram / Pinterest / Tumblr photo slideshows directly from any public link.',
+        photoPh: 'Paste a TikTok photo slideshow or image post URL…',
+        photoBtn: 'Extract Photos',
+        audioTitle: 'Audio &amp; <span>MP3</span> Extractor',
+        audioSub: 'Extract clean MP3, M4A, or lossless WAV audio tracks from videos and music links.',
+        audioPh: 'Paste a video or music link to extract audio…',
+        audioBtn: 'Extract Audio'
+    },
+    ur: {
+        flag: '🇵🇰', code: 'UR', paste: 'پیسٹ', supports: 'سپورٹ:',
+        videoTitle: 'یونیورسل <span>ویڈیو ڈاؤن لوڈر</span> اسٹوڈیو',
+        videoSub: 'یوٹیوب، ٹک ٹاک، انسٹاگرام، ایکس یا کسی بھی پبلک لنک سے ایچ ڈی ویڈیو ڈاؤن لوڈ کریں۔',
+        videoPh: 'کوئی بھی ویڈیو لنک یہاں پیسٹ کریں…',
+        videoBtn: 'تجزیہ کریں',
+        storyTitle: 'اسٹوریز اور <span>ریلز</span> ڈاؤن لوڈر',
+        storySub: 'انسٹاگرام، ٹک ٹاک اور یوٹیوب کی پبلک اسٹوریز اور ریلز ایچ ڈی میں محفوظ کریں۔',
+        storyPh: 'پبلک اسٹوری یا ریل کا لنک پیسٹ کریں…',
+        storyBtn: 'اسٹوری حاصل کریں',
+        photoTitle: 'تصویر اور <span>سلائیڈ شو</span> ڈاؤن لوڈر',
+        photoSub: 'ٹک ٹاک سلائیڈ شو، انسٹاگرام، پنٹریسٹ اور دیگر ایپس سے ہائی کوالٹی تصاویر ڈاؤن لوڈ کریں۔',
+        photoPh: 'ٹک ٹاک فوٹو یا کسی پوسٹ کا لنک پیسٹ کریں…',
+        photoBtn: 'تصاویر نکالیں',
+        audioTitle: 'آڈیو اور <span>MP3</span> ایکسٹریکٹر',
+        audioSub: 'کسی بھی ویڈیو لنک سے صاف MP3 یا M4A آڈیو ڈاؤن لوڈ کریں۔',
+        audioPh: 'آڈیو کے لیے ویڈیو لنک پیسٹ کریں…',
+        audioBtn: 'آڈیو نکالیں'
+    },
+    ar: {
+        flag: '🇸🇦', code: 'AR', paste: 'لصق', supports: 'يدعم:',
+        videoTitle: 'استوديو <span>تحميل الفيديو</span> الشامل',
+        videoSub: 'الصق أي رابط عام من يوتيوب أو تيك توك أو إنستغرام أو إكس للتحميل بجودة عالية.',
+        videoPh: 'الصق رابط الفيديو العام هنا…',
+        videoBtn: 'تحليل الرابط',
+        storyTitle: 'تحميل <span>القصص والريلز</span>',
+        storySub: 'احفظ القصص والريلز العامة من إنستغرام وتيك توك ويوتيوب بجودة HD.',
+        storyPh: 'الصق رابط القصة أو الريل…',
+        storyBtn: 'جلب القصة',
+        photoTitle: 'تحميل <span>الصور والشرائح</span>',
+        photoSub: 'حمّل صور وعروض تيك توك وإنستغرام وبينتريست بدقة عالية من أي رابط عام.',
+        photoPh: 'الصق رابط صور تيك توك أو المنشور…',
+        photoBtn: 'استخراج الصور',
+        audioTitle: 'استخراج <span>الصوت و MP3</span>',
+        audioSub: 'استخرج ملفات صوتية بصيغة MP3 أو M4A من أي فيديو.',
+        audioPh: 'الصق رابط الفيديو لاستخراج الصوت…',
+        audioBtn: 'استخراج الصوت'
+    },
+    es: {
+        flag: '🇪🇸', code: 'ES', paste: 'Pegar', supports: 'Soporta:',
+        videoTitle: 'Estudio <span>Universal de Descargas</span>',
+        videoSub: 'Pega cualquier enlace público de YouTube, TikTok, Instagram, X o Vimeo para descargar en HD.',
+        videoPh: 'Pega un enlace de video público…',
+        videoBtn: 'Analizar Stream',
+        storyTitle: 'Descargador de <span>Stories y Reels</span>',
+        storySub: 'Descarga stories, shorts y reels públicos en calidad original HD.',
+        storyPh: 'Pega un enlace de Story o Reel…',
+        storyBtn: 'Obtener Story',
+        photoTitle: 'Descargador de <span>Fotos y Carruseles</span>',
+        photoSub: 'Descarga fotos en alta resolución y presentaciones de TikTok, Instagram o Pinterest.',
+        photoPh: 'Pega un enlace de fotos o carrusel…',
+        photoBtn: 'Extraer Fotos',
+        audioTitle: 'Extractor de <span>Audio MP3</span>',
+        audioSub: 'Extrae audio MP3, M4A o WAV desde cualquier enlace de video.',
+        audioPh: 'Pega un enlace para extraer audio…',
+        audioBtn: 'Extraer Audio'
+    },
+    fr: {
+        flag: '🇫🇷', code: 'FR', paste: 'Coller', supports: 'Compatible :',
+        videoTitle: 'Studio <span>Universel de Médias</span>',
+        videoSub: 'Collez un lien public YouTube, TikTok, Instagram, X ou Vimeo pour télécharger en HD.',
+        videoPh: 'Collez un lien vidéo public…',
+        videoBtn: 'Analyser le flux',
+        storyTitle: 'Téléchargeur de <span>Stories &amp; Reels</span>',
+        storySub: 'Téléchargez les stories, shorts et reels publics en HD.',
+        storyPh: 'Collez un lien Story ou Reel…',
+        storyBtn: 'Charger la Story',
+        photoTitle: 'Téléchargeur de <span>Photos &amp; Diaporamas</span>',
+        photoSub: 'Téléchargez des photos HD et diaporamas TikTok, Instagram ou Pinterest.',
+        photoPh: 'Collez un lien photo ou diaporama…',
+        photoBtn: 'Extraire les photos',
+        audioTitle: 'Extracteur <span>Audio MP3</span>',
+        audioSub: 'Extrayez l’audio MP3, M4A ou WAV depuis vos liens vidéo.',
+        audioPh: 'Collez un lien pour extraire l’audio…',
+        audioBtn: 'Extraire l’audio'
+    },
+    hi: {
+        flag: '🇮🇳', code: 'HI', paste: 'पेस्ट', supports: 'सपोर्ट:',
+        videoTitle: 'यूनिवर्सल <span>मीडिया डाउनलोडर</span> स्टूडियो',
+        videoSub: 'YouTube, TikTok, Instagram, X या किसी भी पब्लिक लिंक से HD वीडियो डाउनलोड करें।',
+        videoPh: 'कोई भी पब्लिक वीडियो लिंक पेस्ट करें…',
+        videoBtn: 'विश्लेषण करें',
+        storyTitle: 'स्टोरी और <span>रील्स</span> डाउनलोडर',
+        storySub: 'Instagram, TikTok और YouTube की पब्लिक स्टोरी व रील्स HD में सेव करें।',
+        storyPh: 'पब्लिक स्टोरी या रील का लिंक पेस्ट करें…',
+        storyBtn: 'स्टोरी लाएँ',
+        photoTitle: 'फ़ोटो और <span>स्लाइडशो</span> डाउनलोडर',
+        photoSub: 'TikTok स्लाइडशो, Instagram, Pinterest से हाई-क्वालिटी फ़ोटो डाउनलोड करें।',
+        photoPh: 'TikTok फ़ोटो या किसी पोस्ट का लिंक पेस्ट करें…',
+        photoBtn: 'फ़ोटो निकालें',
+        audioTitle: 'ऑडियो और <span>MP3</span> एक्सट्रैक्टर',
+        audioSub: 'किसी भी वीडियो लिंक से साफ़ MP3 या M4A ऑडियो डाउनलोड करें।',
+        audioPh: 'ऑडियो के लिए वीडियो लिंक पेस्ट करें…',
+        audioBtn: 'ऑडियो निकालें'
+    }
+};
+
+function toggleLangMenu(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('langMenu');
+    if (menu) menu.classList.toggle('hidden');
+}
+
+document.addEventListener('click', (e) => {
+    const menu = document.getElementById('langMenu');
+    const trigger = document.getElementById('langTrigger');
+    if (menu && trigger && !trigger.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.add('hidden');
+    }
+});
+
+function setLanguage(code) {
+    if (!I18N[code]) code = 'en';
+    SV.currentLang = code;
+    localStorage.setItem('sv_lang', code);
+    const t = I18N[code];
+    const flagEl = document.getElementById('langFlag');
+    const codeEl = document.getElementById('langCode');
+    if (flagEl) flagEl.textContent = t.flag;
+    if (codeEl) codeEl.textContent = t.code;
+    const menu = document.getElementById('langMenu');
+    if (menu) menu.classList.add('hidden');
+    applyHeroStrings();
+}
+
+function setMediaMode(mode) {
+    SV.mediaMode = mode || 'video';
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === SV.mediaMode);
+    });
+    const hero = document.getElementById('studioHero');
+    if (hero) {
+        hero.classList.toggle('mode-photo', SV.mediaMode === 'photo');
+    }
+    applyHeroStrings();
+
+    if (SV.currentMeta && (SV.mediaMode === 'video' || SV.mediaMode === 'audio')) {
+        const targetCat = SV.mediaMode === 'audio' ? 'AUDIO' : 'ALL';
+        const tabBtn = document.querySelector(`#formatTabs .tab-btn[data-cat="${targetCat}"]`);
+        setFormatTab(targetCat, tabBtn);
+    }
+}
+
+function applyHeroStrings() {
+    const t = I18N[SV.currentLang] || I18N.en;
+    const m = SV.mediaMode || 'video';
+    const titleEl = document.getElementById('heroTitle');
+    const subEl = document.getElementById('heroSubtitle');
+    const inputEl = document.getElementById('studioUrlInput');
+    const btnEl = document.getElementById('analyzeBtnLabel');
+    const pasteEl = document.getElementById('pasteBtnLabel');
+    const supportsEl = document.getElementById('supportsLabel');
+
+    if (titleEl) titleEl.innerHTML = t[m + 'Title'] || t.videoTitle;
+    if (subEl) subEl.textContent = t[m + 'Sub'] || t.videoSub;
+    if (inputEl) inputEl.placeholder = t[m + 'Ph'] || t.videoPh;
+    if (btnEl) btnEl.textContent = t[m + 'Btn'] || t.videoBtn;
+    if (pasteEl) pasteEl.textContent = t.paste;
+    if (supportsEl) supportsEl.textContent = t.supports;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    setLanguage(SV.currentLang);
+});
 
 async function analyzeVideo() {
     const input = document.getElementById('studioUrlInput');
@@ -221,12 +416,14 @@ async function analyzeVideo() {
     const errBox = document.getElementById('studioError');
     const spinner = document.getElementById('studioSpinner');
     const result = document.getElementById('studioResult');
+    const photoResult = document.getElementById('photoResult');
 
     errBox.classList.add('hidden');
     result.classList.add('hidden');
+    if (photoResult) photoResult.classList.add('hidden');
 
     if (!url || !url.startsWith('http')) {
-        errBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Please enter a valid http/https video URL.';
+        errBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Please enter a valid http/https URL.';
         errBox.classList.remove('hidden');
         return;
     }
@@ -234,18 +431,37 @@ async function analyzeVideo() {
     spinner.classList.remove('hidden');
     document.getElementById('btnAnalyze').disabled = true;
 
+    const tryPhotoMode = SV.mediaMode === 'photo' || /\/photo\//i.test(url) || /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url);
+
     try {
+        if (tryPhotoMode) {
+            await fetchAndRenderPhotos(url);
+            return;
+        }
+
         const res = await fetch('/api/video/analyze', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to analyze URL.');
+        if (!res.ok) {
+            const msg = String(data.error || '');
+            // Auto-fallback to photo/slideshow extractor for TikTok photo posts & unsupported image links
+            if (msg.toLowerCase().includes('not supported') || msg.toLowerCase().includes('unsupported')) {
+                await fetchAndRenderPhotos(url);
+                return;
+            }
+            throw new Error(msg || 'Failed to analyze URL.');
+        }
 
         SV.currentMeta = data;
-        SV.formatTab = 'ALL';
+        SV.formatTab = SV.mediaMode === 'audio' ? 'AUDIO' : 'ALL';
         renderStudioResult(data);
+        if (SV.mediaMode === 'audio') {
+            const audioBtn = document.querySelector('#formatTabs .tab-btn[data-cat="AUDIO"]');
+            setFormatTab('AUDIO', audioBtn);
+        }
         result.classList.remove('hidden');
         showToast(`Ready: ${data.formats.length} format options extracted`, 'success');
     } catch (err) {
@@ -255,6 +471,62 @@ async function analyzeVideo() {
         spinner.classList.add('hidden');
         document.getElementById('btnAnalyze').disabled = false;
     }
+}
+
+async function fetchAndRenderPhotos(url) {
+    const res = await fetch('/api/media/photos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'No downloadable photos found at this URL.');
+
+    SV.currentPhotos = data;
+    renderPhotoResult(data);
+    document.getElementById('photoResult').classList.remove('hidden');
+    showToast(`Extracted ${data.count} photo(s) from ${data.platform}`, 'success');
+}
+
+function renderPhotoResult(data) {
+    document.getElementById('photoPlatformBadge').textContent = `${data.platform || 'PHOTOS'} • ${data.count} PHOTO${data.count === 1 ? '' : 'S'}`;
+    document.getElementById('photoResultTitle').textContent = data.title || 'Extracted Photos';
+    document.getElementById('photoResultMeta').textContent = data.uploader ? `Creator: ${data.uploader}` : data.url;
+
+    const grid = document.getElementById('photoGalleryGrid');
+    grid.innerHTML = (data.images || []).map((imgUrl, idx) => `
+        <div class="photo-card">
+            <img src="${escapeAttr(imgUrl)}" alt="Photo ${idx + 1}" loading="lazy" onerror="this.src='${NO_THUMB_SVG}'">
+            <div class="photo-card-footer">
+                <span>Photo #${idx + 1}</span>
+                <button type="button" class="btn btn-primary btn-sm" onclick="downloadSinglePhoto(${idx})">
+                    <i class="fa-solid fa-download"></i> Save
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function downloadSinglePhoto(idx) {
+    if (!SV.currentPhotos || !SV.currentPhotos.images || !SV.currentPhotos.images[idx]) return;
+    const imgUrl = SV.currentPhotos.images[idx];
+    const title = encodeURIComponent(SV.currentPhotos.title || 'StreamVault_Photo');
+    const href = `/api/video/photo-download?url=${encodeURIComponent(imgUrl)}&title=${title}&index=${idx + 1}`;
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = '';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast(`Downloading Photo #${idx + 1}…`, 'info');
+}
+
+function downloadAllPhotos() {
+    if (!SV.currentPhotos || !SV.currentPhotos.images || !SV.currentPhotos.images.length) return;
+    SV.currentPhotos.images.forEach((_, idx) => {
+        setTimeout(() => downloadSinglePhoto(idx), idx * 550);
+    });
+    showToast(`Queued ${SV.currentPhotos.images.length} photo downloads`, 'success');
 }
 
 function renderStudioResult(meta) {

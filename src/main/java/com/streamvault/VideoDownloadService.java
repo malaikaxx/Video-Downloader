@@ -9,12 +9,19 @@ import org.springframework.stereotype.Service;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.function.Consumer;
 
 @Service
@@ -655,6 +662,150 @@ public class VideoDownloadService {
         if (r.contains("opus")) return "Opus";
         if (r.contains("mp3")) return "MP3";
         return raw.length() > 10 ? raw.substring(0, 10) : raw;
+    }
+
+    // =========================================================================
+    // PHOTO / SLIDESHOW EXTRACTION (TikTok photo posts, direct images, OG tags)
+    // =========================================================================
+
+    public Map<String, Object> extractPhotosFromUrl(String rawUrl) throws Exception {
+        String url = rawUrl != null ? rawUrl.trim() : "";
+        if (!(url.startsWith("http://") || url.startsWith("https://"))) {
+            throw new RuntimeException("Please enter a valid http/https URL.");
+        }
+
+        HttpClient client = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(15))
+                .build();
+
+        String resolvedUrl = resolveRedirects(client, url);
+        String lower = resolvedUrl.toLowerCase();
+        String platform = detectPlatform(resolvedUrl);
+
+        List<String> images = new ArrayList<>();
+        String title = platform + " Photo";
+        String uploader = "";
+        String cover = "";
+
+        // 1. Direct image URL
+        if (lower.matches(".*\\.(jpg|jpeg|png|webp|gif)(\\?.*)?$")) {
+            images.add(resolvedUrl);
+            cover = resolvedUrl;
+            title = "Direct Image";
+        }
+        // 2. TikTok (including vt.tiktok.com / vm.tiktok.com / /photo/ slideshows)
+        else if (lower.contains("tiktok.com")) {
+            try {
+                String apiUrl = "https://www.tikwm.com/api/?url=" + URLEncoder.encode(resolvedUrl, StandardCharsets.UTF_8);
+                HttpRequest req = HttpRequest.newBuilder(URI.create(apiUrl))
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                        .timeout(Duration.ofSeconds(20))
+                        .GET()
+                        .build();
+                HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                JsonNode root = objectMapper.readTree(res.body());
+                JsonNode data = root.path("data");
+                if (data != null && !data.isMissingNode() && !data.isNull()) {
+                    if (!data.path("title").asText("").isBlank()) {
+                        title = data.path("title").asText();
+                    }
+                    uploader = data.path("author").path("nickname").asText(
+                            data.path("author").path("unique_id").asText(""));
+                    cover = data.path("cover").asText("");
+                    JsonNode imgs = data.path("images");
+                    if (imgs.isArray() && imgs.size() > 0) {
+                        for (JsonNode img : imgs) {
+                            String imgUrl = img.asText("");
+                            if (!imgUrl.isBlank()) images.add(imgUrl);
+                        }
+                    } else if (!cover.isBlank()) {
+                        images.add(cover);
+                    }
+                }
+            } catch (Exception ignored) {
+                // Fall through to generic HTML OG image extraction
+            }
+        }
+
+        // 3. Fallback: try extracting OpenGraph / Twitter meta images from public HTML (Instagram, Pinterest, Tumblr, X, Reddit, etc.)
+        if (images.isEmpty()) {
+            try {
+                HttpRequest req = HttpRequest.newBuilder(URI.create(resolvedUrl))
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+                        .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                        .timeout(Duration.ofSeconds(20))
+                        .GET()
+                        .build();
+                HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                String html = res.body() != null ? res.body() : "";
+
+                // Title
+                Matcher titleMatcher = Pattern.compile("<meta[^>]+property=[\"']og:title[\"'][^>]+content=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE).matcher(html);
+                if (titleMatcher.find()) {
+                    title = unescapeHtmlAttr(titleMatcher.group(1));
+                }
+
+                // Collect og:image / twitter:image
+                Set<String> found = new LinkedHashSet<>();
+                Matcher ogImg = Pattern.compile("<meta[^>]+(?:property|name)=[\"'](?:og:image|og:image:secure_url|twitter:image)[\"'][^>]+content=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE).matcher(html);
+                while (ogImg.find()) {
+                    String imgUrl = unescapeHtmlAttr(ogImg.group(1));
+                    if (imgUrl.startsWith("http")) found.add(imgUrl);
+                }
+                // Reversed attribute order: content="..." property="og:image"
+                Matcher ogImgRev = Pattern.compile("<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+(?:property|name)=[\"'](?:og:image|og:image:secure_url|twitter:image)[\"']", Pattern.CASE_INSENSITIVE).matcher(html);
+                while (ogImgRev.find()) {
+                    String imgUrl = unescapeHtmlAttr(ogImgRev.group(1));
+                    if (imgUrl.startsWith("http")) found.add(imgUrl);
+                }
+                images.addAll(found);
+                if (cover.isBlank() && !images.isEmpty()) {
+                    cover = images.get(0);
+                }
+            } catch (Exception ignored) {
+                // Handled below
+            }
+        }
+
+        if (images.isEmpty()) {
+            throw new RuntimeException("No public photos found at this URL. Make sure the post is public and try again.");
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("url", resolvedUrl);
+        result.put("platform", platform);
+        result.put("title", title.length() > 140 ? title.substring(0, 140) + "..." : title);
+        result.put("uploader", uploader);
+        result.put("cover", cover);
+        result.put("count", images.size());
+        result.put("images", images);
+        return result;
+    }
+
+    private String resolveRedirects(HttpClient client, String url) {
+        try {
+            HttpRequest head = HttpRequest.newBuilder(URI.create(url))
+                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                    .timeout(Duration.ofSeconds(10))
+                    .method("HEAD", HttpRequest.BodyPublishers.noBody())
+                    .build();
+            HttpResponse<Void> res = client.send(head, HttpResponse.BodyHandlers.discarding());
+            if (res.uri() != null) {
+                return res.uri().toString();
+            }
+        } catch (Exception ignored) {
+            // Return original URL
+        }
+        return url;
+    }
+
+    private String unescapeHtmlAttr(String s) {
+        return s.replace("&amp;", "&")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">");
     }
 
     public static void deleteDirectoryQuietly(Path dir) {

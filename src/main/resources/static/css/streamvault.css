@@ -1420,7 +1420,232 @@ table.data-table tbody tr:hover { background: var(--bg-card-hover); }
 
 @media (max-width: 560px) {
     .kpi-grid { grid-template-columns: 1fr; }
-    .url-input-wrap input { padding-right: 16px; }
-    .url-inline-actions { position: static; margin-top: 8px; justify-content: flex-end; }
-    .url-input-wrap { flex-direction: column; align-items: stretch; }
+    .topbar { padding: 0 10px; gap: 6px; }
+    .topbar-left { gap: 8px; }
+    .topbar-right { gap: 5px; }
+    .page-heading h1 { font-size: 15px; }
+    .page-heading span { display: none; }
+    .cmd-trigger { display: none; }
+    .lang-btn { padding: 5px 8px; font-size: 11px; gap: 4px; }
+    .studio-hero { padding: 20px 16px; border-radius: 16px; }
+    .studio-hero h2 { font-size: 22px; }
+    .studio-hero p { font-size: 13px; }
+    .hero-status-pills { gap: 6px; }
+    .mode-switcher { width: 100%; justify-content: space-between; }
+    .mode-btn { flex: 1; justify-content: center; padding: 9px 6px; font-size: 11.5px; }
+    .mode-btn span { display: none; }
+    .analyzer-bar { flex-direction: column; gap: 10px; }
+    .url-input-wrap { min-width: 0; flex-direction: column; align-items: stretch; gap: 8px; }
+    .url-input-wrap input { padding: 13px 14px 13px 40px; font-size: 13.5px; }
+    .url-inline-actions { position: static; justify-content: space-between; width: 100%; }
+    .url-inline-actions .platform-chip { margin-right: auto; }
+    #btnAnalyze { width: 100%; justify-content: center; }
+    .photo-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+
+/* ==========================================================================
+   LANGUAGE SWITCHER, MODE TABS, PHOTO GALLERY & INPUT ROW FIX
+   ========================================================================== */
+.url-field-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.url-field-row .prefix-icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 14px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.hero-status-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Language Switcher */
+.lang-dropdown {
+    position: relative;
+}
+
+.lang-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.lang-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-card-hover);
+}
+
+.lang-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 155px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    box-shadow: var(--shadow-lg);
+    padding: 5px;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.lang-menu button {
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.14s ease;
+}
+
+.lang-menu button:hover {
+    background: var(--brand-soft);
+    color: var(--brand);
+}
+
+/* Segmented Mode Switcher (Video / Stories / Photos / Audio) */
+.mode-switcher-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 18px;
+}
+
+.mode-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 13px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-sm);
+}
+
+.mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.mode-btn i {
+    font-size: 15px;
+}
+
+.mode-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-card-hover);
+}
+
+.mode-btn.active {
+    background: var(--brand-soft);
+    color: var(--brand);
+    box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.3);
+}
+
+.mode-btn[data-mode="photo"].active {
+    background: rgba(236, 72, 153, 0.14);
+    color: #ec4899;
+    box-shadow: inset 0 0 0 1px rgba(236, 72, 153, 0.35);
+}
+
+.mode-btn[data-mode="story"].active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(6, 182, 212, 0.35);
+}
+
+.mode-btn[data-mode="audio"].active {
+    background: var(--success-soft);
+    color: var(--success);
+    box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.35);
+}
+
+/* Photo mode accent for CTA */
+.studio-hero.mode-photo #btnAnalyze {
+    background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+    box-shadow: 0 6px 18px rgba(236, 72, 153, 0.30);
+}
+
+/* Photo Gallery Grid */
+.photo-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.photo-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.photo-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.photo-card img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    display: block;
+    background: #0f172a;
+}
+
+.photo-card-footer {
+    padding: 9px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.photo-card-footer span {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
 }
